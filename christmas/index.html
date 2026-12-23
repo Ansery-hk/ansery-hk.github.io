@@ -92,7 +92,7 @@ body {
 #card {
   --cs: 1; --paper: #fbf3e1; --ink: #3a2a22; --red: #b3243b; --green: #1f6b4f;
   position: fixed; left: 50%; top: 50%; z-index: 30; box-sizing: border-box;
-  width: min(86vw, 340px); padding: 18px 22px 20px;
+  width: min(86vw, 630px); padding: 18px 22px 20px;
   transform: translate(-50%, -50%) scale(var(--cs));
   border: 9px solid transparent; border-radius: 14px;
   background:
@@ -121,7 +121,7 @@ body {
 #card .card-to { font-size: 1.05rem; font-weight: 700; }
 /* writing space: ruled lines, typed straight onto the card */
 #card .card-note {
-  width: 100%; min-height: 140px; box-sizing: border-box; padding: 0 2px; white-space: pre-wrap; overflow-wrap: anywhere;
+  width: 100%; min-height: 112px; box-sizing: border-box; padding: 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty;
   font-size: 1rem; line-height: 28px; font-weight: 500; font-style: italic; color: var(--ink); cursor: text; outline: none;
   background: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(58, 42, 34, 0.2) 27px 28px);
 }
@@ -263,8 +263,7 @@ body.opened .hang::after { animation: none; }
   <p class="card-rule" aria-hidden="true">✦</p>
   <p class="card-to">Dear <span id="cardTo">Friend</span>:</p>
   <div class="card-note" id="cardWish" contenteditable="true" role="textbox" aria-multiline="true" aria-label="賀卡內容" data-ph="點這裡寫下你想說的話…">Merry Christmas!
-Sending you peace, love, and joy
-this holiday season and always!</div>
+Sending you peace, love, and joy this holiday season and always!</div>
   <p class="card-from"><span id="cardFrom">Ansery</span></p>
 </aside>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -766,17 +765,17 @@ this holiday season and always!</div>
   const linkTo = (new URLSearchParams(location.search).get('to') || '').trim().slice(0, 40);
   if (linkTo) $('cardTo').textContent = linkTo;
   const CARD = { to: 'Friend', from: 'Ansery' };
-  const WISHES = [   // one is drawn at random each time a gift is opened
-    'Merry Christmas!\nSending you peace, love, and joy\nthis holiday season and always!',
-    'Merry Christmas!\nMay your days be cozy\nand your heart be light.',
-    'Warmest wishes!\nSo grateful to have you\nin my world this year.',
-    'Happy Holidays!\nMay every little moment\nfeel like a gift.',
-    'Ho ho ho!\nMay your cocoa be hot\nand your inbox be empty.',
-    "Merry Christmas!\nCalories don't count\nuntil January. Enjoy!",
-    'You found a gift!\nGood for one long nap\nand zero meetings.',
+  const WISHES = [   // one is drawn at random each time a gift is opened; line breaks only between sentences
+    'Merry Christmas!\nSending you peace, love, and joy this holiday season and always!',
+    'Merry Christmas!\nMay your days be cozy and your heart be light.',
+    'Warmest wishes!\nSo grateful to have you in my world this year.',
+    'Happy Holidays!\nMay every little moment feel like a gift.',
+    'Ho ho ho!\nMay your cocoa be hot and your inbox be empty.',
+    "Merry Christmas!\nCalories don't count until January.\nEnjoy!",
+    'You found a gift!\nGood for one long nap and zero meetings.',
     'Santa checked the list.\nYou made the nice one.\n(Just barely!)',
-    "Merry Christmas!\nHere's to new adventures\nand big wins in 2027!",
-    'Wishing you good health,\ngood company, and good luck\nall through the new year!'
+    "Merry Christmas!\nHere's to new adventures and big wins in 2027!",
+    'Happy New Year!\nWishing you good health, good company, and good luck!'
   ];
   let lastWish = -1;
   function drawWish() {   // never the same wish twice in a row
