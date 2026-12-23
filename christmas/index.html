@@ -174,6 +174,7 @@ body {
 }
 .masthead p { margin: 0; color: #c9c5bb; font-family: var(--font-display); font-size: 0.92rem; letter-spacing: 0.02em; text-shadow: 0 0 6px rgba(0, 0, 0, 0.8); }
 @media (max-width: 720px) { .masthead p { margin-top: 12px; font-size: 0.85rem; } }
+@media (max-width: 520px) { .masthead { top: calc(env(safe-area-inset-top, 0px) + 54px); } .masthead p { margin-top: 0; } }   /* below the buttons */
 
 .topbar {
   position: fixed;
@@ -542,9 +543,14 @@ this holiday season and always!</div>
   // reveal: 1 shows everything. Lower values hide the ribbons above that height; with whole = true the entire tree is hidden above it.
   const baseSize = Float32Array.from(body.a.size);
   let reveal = 1, revealWhole = false, wrapT = -1;   // wrapT >= 0 while the opening winds the tree up from its base
+  let focus = 0;   // 0 = normal look; 1 = ribbons bold, boughs calm (only while a hand winds the ribbons)
   function setReveal(v, whole) {
     whole = !!whole;
     if (v === reveal && whole === revealWhole) return; reveal = v; revealWhole = whole;
+    applySizes();
+  }
+  function applySizes() {
+    const v = reveal, whole = revealWhole;
     const sz = body.a.size;
     for (let i = 0; i < N; i++) {
       const ro = role[i]; let on = true;
@@ -555,7 +561,7 @@ this holiday season and always!</div>
         else if (ro === TRUNK) on = v > 0;
         else on = tH[i] < v - 0.04;            // boughs follow just behind the ribbon tips
       }
-      sz[i] = on ? baseSize[i] : 0;
+      sz[i] = on ? baseSize[i] * (ro === GARLAND ? 1 + 1.5 * focus : ro === F ? 1 - 0.4 * focus : 1) : 0;
     }
     body.geo.attributes.aSize.needsUpdate = true;
   }
@@ -685,14 +691,15 @@ this holiday season and always!</div>
     const i = fSpawn(1, x, y0, z, (rnd() - 0.5) * 0.15, Math.sqrt(2 * g * Math.max(y - y0, 0.5)), 0, 5, fc.set('#fff1c9'), 0.11);
     fHue[i] = rnd(); fBurstY[i] = y;
   }
-  function burst(x, y, z, hue) {
-    const n = small ? 130 : 210;
+  function burst(x, y, z, hue, pow) {   // pow > 1: a larger, colorful burst set off by hand
+    const big = pow || 1, n = Math.round((small ? 130 : 210) * (pow ? 1.35 : 1));
     for (let k = 0; k < n; k++) {
-      const th = rnd() * TAU, ph = Math.acos(2 * rnd() - 1), sp = (1.5 + rnd() * 0.5) * (rnd() < 0.2 ? 0.55 : 1);
-      if (k % 5 === 0) fc.setHSL(0.6, 0.15, 0.85); else fc.setHSL(0.095 + rnd() * 0.04, 0.78, 0.5 + rnd() * 0.22);   // champagne-gold chrysanthemum
-      fSpawn(2, x, y, z, Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp, 1.3 + rnd() * 0.9, fc, small ? 0.09 + rnd() * 0.05 : 0.06 + rnd() * 0.035);
+      const th = rnd() * TAU, ph = Math.acos(2 * rnd() - 1), sp = (1.5 + rnd() * 0.5) * (rnd() < 0.2 ? 0.55 : 1) * big;
+      if (pow) fc.setHSL((hue + (k % 3 === 0 ? 0.14 : 0)) % 1, 0.95, 0.58 + rnd() * 0.14);
+      else if (k % 5 === 0) fc.setHSL(0.6, 0.15, 0.85); else fc.setHSL(0.095 + rnd() * 0.04, 0.78, 0.5 + rnd() * 0.22);   // champagne-gold chrysanthemum
+      fSpawn(2, x, y, z, Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp, 1.3 + rnd() * 0.9, fc, (small ? 0.09 + rnd() * 0.05 : 0.06 + rnd() * 0.035) * big);
     }
-    fc.set('#ffffff'); fSpawn(2, x, y, z, 0, 0, 0, 0.28, fc, 1.5);
+    fc.set('#ffffff'); fSpawn(2, x, y, z, 0, 0, 0, 0.28, fc, 1.5 * big);
   }
   let trailTick = false;
   function updateFireworks(dt) {
@@ -883,7 +890,9 @@ this holiday season and always!</div>
   window.addEventListener('resize', fxResize); fxResize();
 
   const G = { on: false, busy: false, hands: null, hand: null, raw: 'none', rawCount: 0, pose: 'none', poseT: 0,
-    charge: 0, circ: 0, cx: 0, cy: 0, lastAng: null, vT: 0, x: 0.5, y: 0.5, tipX: 0.5, tipY: 0.5, emit: 0 };
+    charge: 0, circ: 0, cx: 0, cy: 0, lastAng: null, vT: 0, x: 0.5, y: 0.5, tipX: 0.5, tipY: 0.5, emit: 0,
+    winding: false, doneT: 99, idleT: 0, fxT: 0, flash: 0, flashX: 0, flashY: 0, trail: [] };
+  const TURNS = 2;   // finger circles needed to wind the ribbons all the way up
   const balls = [], splats = [];
   const poseLabel = (t) => { $('poseLabel').textContent = t; };
   function screenToWorld(px, py, zPlane) {
@@ -898,10 +907,10 @@ this holiday season and always!</div>
     const ext = [8, 12, 16, 20].map((tip) => d2(lm[tip], w) > d2(lm[tip - 2], w) * 1.12);
     const n = ext.filter(Boolean).length;
     if (n >= 3 && lm[12].y - w.y > size * 0.9) return 'down';
+    if (ext[0] && ext[1] && !ext[3] && d2(lm[16], w) < d2(lm[12], w) * 0.82) return 'victory';
     if (n === 4) return 'open';
     if (n === 0) return 'fist';
     if (ext[0] && !ext[1] && !ext[2] && !ext[3]) return 'point';
-    if (ext[0] && ext[1] && !ext[2] && !ext[3]) return 'victory';
     return 'other';
   }
   function onHand(res) {
@@ -923,11 +932,62 @@ this holiday season and always!</div>
     if (p === 'open') { G.threw = G.charge > 0.25; if (G.threw) throwBall(); else setMode('scatter'); }
     else if (p === 'fist') { if (state.mode !== 'tree') setMode('tree'); return; }
     else if (p === 'point') {
-      if (state.mode !== 'tree') setMode('tree');
-      if (reveal >= 1) { G.circ = 0; setReveal(0); }
-      G.lastAng = null; G.cx = G.tipX; G.cy = G.tipY;
-    } else if (p === 'victory') G.vT = 0;
+      if (state.mode !== 'tree' || revealWhole) setMode('tree');   // also ends an opening that is still running
+      if (!G.winding && G.doneT > 3) startWind();
+      G.lastAng = null; G.cx = G.tipX; G.cy = G.tipY; G.trail.length = 0;
+    } else if (p === 'victory') { G.vT = 0; G.vN = 0; }
     G.charge = 0;
+  }
+  function startWind() { G.winding = true; G.circ = 0; setReveal(0); }
+  // the two ribbon tips at height t, in world space
+  function ribbonTip(t, strand) {
+    const ang = -t * 3.1 * TAU + strand * Math.PI - state.rotY, R = RB * (1 - t) * 1.2 + 0.1;
+    return [Math.cos(ang) * R, Y0 + t * (Y1 - Y0) * 0.97, Math.sin(ang) * R];
+  }
+  function finishWind() {
+    G.winding = false; G.doneT = 0; G.circ = 0; setReveal(1);
+    for (let k = 0; k < 160; k++) {                  // a ripple of gold runs off the finished ribbons
+      const q = ribbonTip(rnd(), k % 2); fc.setHSL(0.11, 0.9, 0.7);
+      fSpawn(3, q[0], q[1], q[2], q[0] * 0.7, 0.4 + rnd() * 0.6, q[2] * 0.7, 0.9 + rnd() * 0.7, fc, 0.1 + rnd() * 0.08);
+    }
+    fc.set('#fff4d8'); fSpawn(3, 0, Y1 + 0.22, 0, 0, 0, 0, 0.8, fc, 3);
+    [-1, 1].forEach((k) => burst(k * Math.min(visibleWidth() * 0.3, 2.6), 1.2, -0.6, 0.1, 1.2));
+  }
+  // runs every frame while ribbons are being wound, and eases the bold look back out afterwards
+  function windTick(dt) {
+    G.doneT += dt;
+    const want = G.on && (G.winding || G.doneT < 2.5) ? 1 : 0;
+    if (focus !== want) {
+      focus += (want - focus) * (1 - Math.exp(-dt * 5)); if (Math.abs(want - focus) < 0.01) focus = want;
+      applySizes();
+    }
+    if (!G.winding) return;
+    if (state.mode !== 'tree') { G.winding = false; return; }
+    if (G.pose === 'point') G.idleT = 0; else { G.idleT += dt; if (G.idleT > 3) G.circ += dt * TAU; }   // hand gone: finish by itself
+    const goal = Math.min(1, G.circ / (TAU * TURNS));
+    setReveal(reveal + (goal - reveal) * (1 - Math.exp(-dt * 9)));
+    if (goal >= 1 && reveal > 0.985) { finishWind(); return; }
+    G.fxT += dt;
+    const beat = 0.75 + 0.25 * Math.sin(time * 7), k = Math.min(1, reveal * 6 + 0.45);
+    while (G.fxT > 0.016) {                          // glowing comet heads lead both ribbons
+      G.fxT -= 0.016;
+      for (let q = 0; q < 2; q++) {
+        const t = ribbonTip(reveal, q);
+        fc.setRGB(1, 0.86, 0.5); fSpawn(3, t[0], t[1], t[2], 0, 0, 0, 0.1, fc, 0.75 * beat * k);
+        fc.setHSL(0.1 + rnd() * 0.05, 1, 0.72);
+        fSpawn(3, t[0], t[1], t[2], (rnd() - 0.5) * 0.9, (rnd() - 0.3) * 0.7, (rnd() - 0.5) * 0.9, 0.5 + rnd() * 0.5, fc, 0.07 + rnd() * 0.07);
+      }
+    }
+  }
+  // fireworks set off by hand: they go off at once, the first one right at the fingertips
+  function handFire() {
+    const first = G.vN === 0, hw = visibleWidth() * 0.5;
+    const w = first || G.vN % 3 === 0 ? screenToWorld(G.tipX * window.innerWidth, G.tipY * window.innerHeight, 0.4)
+      : new THREE.Vector3((rnd() * 2 - 1) * Math.min(hw * 0.85, 4), CENTER_Y + 0.2 + rnd() * 1.9, -0.8);
+    burst(w.x, w.y, w.z, rnd(), first ? 1.5 : 1.25);
+    const v = w.clone().project(camera);
+    G.flash = 1; G.flashX = (v.x * 0.5 + 0.5) * window.innerWidth; G.flashY = (-v.y * 0.5 + 0.5) * window.innerHeight;
+    G.vN++;
   }
   function throwBall() {
     balls.push({ x: G.x * window.innerWidth, y: G.y * window.innerHeight, r: 26 + G.charge * 58, t: 0 });
@@ -947,6 +1007,7 @@ this holiday season and always!</div>
     }
   }
   function gestureTick(dt) {
+    windTick(dt); G.flash = Math.max(0, G.flash - dt * 2.6);
     if (!G.on) return;
     G.poseT += dt;
     const pose = G.pose;
@@ -954,20 +1015,20 @@ this holiday season and always!</div>
       if (G.poseT > 0.9) G.charge = Math.min(1, G.charge + dt / 1.4);
       poseLabel(G.charge > 0.25 ? '雪球捏好了，張開手丟出去' : '握拳 · 聚成聖誕樹');
     } else if (pose === 'point') {                   // circling the index finger winds the garlands upward
-      G.cx += (G.tipX - G.cx) * 0.06; G.cy += (G.tipY - G.cy) * 0.06;
+      G.cx += (G.tipX - G.cx) * 0.05; G.cy += (G.tipY - G.cy) * 0.05;
       const dx = G.tipX - G.cx, dy = G.tipY - G.cy;
       if (Math.hypot(dx, dy) > 0.012) {
         const ang = Math.atan2(dy, dx);
         if (G.lastAng !== null) {
           let da = ang - G.lastAng; da = Math.atan2(Math.sin(da), Math.cos(da));
-          if (Math.abs(da) < 1.2 && reveal < 1) {
-            G.circ += Math.abs(da); setReveal(Math.min(1, G.circ / (TAU * 3)));
-            if (reveal >= 1) { autoLaunch(); setTimeout(autoLaunch, 250); setTimeout(autoLaunch, 520); }
+          if (Math.abs(da) < 1.2) {
+            G.circ += Math.abs(da);
+            if (!G.winding) { if (G.doneT < 3) G.circ = 0; else if (G.circ > 1.5) startWind(); }   // keep circling to wind again
           }
         }
         G.lastAng = ang;
       }
-      poseLabel(reveal >= 1 ? '燈帶纏好了' : '食指繞圈 · 燈帶 ' + Math.round(reveal * 100) + '%');
+      poseLabel(!G.winding ? '燈帶纏好了' : reveal < 0.04 ? '用食指在空中畫圈' : '繼續畫圈 · 燈帶 ' + Math.round(reveal * 100) + '%');
     } else if (pose === 'down' && G.hand) {          // fingers pointing down sprinkle snow from the fingertips
       G.emit += dt * 70;
       while (G.emit >= 1) {
@@ -979,7 +1040,7 @@ this holiday season and always!</div>
       }
       poseLabel('手指朝下 · 撒雪花');
     } else if (pose === 'victory') {
-      G.vT -= dt; if (G.vT <= 0) { autoLaunch(); G.vT = 0.65; }
+      G.vT -= dt; if (G.vT <= 0) { handFire(); G.vT = 0.55; }
       poseLabel('比 YA · 放煙花');
     } else if (pose === 'open') poseLabel(G.threw ? '雪球丟出去了' : '五指張開 · 散開');
     else if (pose === 'none') poseLabel('把手舉到鏡頭前');
@@ -1006,12 +1067,53 @@ this holiday season and always!</div>
       if (k >= 1) { balls.splice(i, 1); splat(b); continue; }
       drawBall(b.x, b.y, b.r * (1.35 - 0.55 * k)); fxDirty = true;
     }
-    if (G.on && G.hand) {
+    if (G.flash > 0) {                               // the sky lights up for a moment around each hand-made burst
+      const g = fxc.createRadialGradient(G.flashX, G.flashY, 0, G.flashX, G.flashY, Math.max(W, H) * 0.45);
+      g.addColorStop(0, 'rgba(255,240,205,' + (0.34 * G.flash * G.flash).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,240,205,0)');
+      fxc.fillStyle = g; fxc.fillRect(0, 0, W, H); fxDirty = true;
+    }
+    if (G.on && G.hand && G.pose === 'point') drawWindGuide(G.tipX * W, G.tipY * H);
+    else if (G.on && G.hand && G.pose === 'victory') {
+      [8, 12].forEach((q) => { const t = G.hand[q], x = (1 - t.x) * W, y = t.y * H, r = 20 + 6 * Math.sin(time * 14 + q); glow(x, y, r * 1.8, '255,214,120', 0.85); });
+      fxDirty = true;
+    } else if (G.on && G.hand) {
       const x = G.x * W, y = G.y * H;
       if (G.charge > 0.02) drawBall(x, y, 10 + G.charge * 52);
       fxc.strokeStyle = 'rgba(246,205,114,0.8)'; fxc.lineWidth = 2;
       fxc.beginPath(); fxc.arc(x, y, 16 + G.charge * 52, 0, TAU); fxc.stroke(); fxDirty = true;
     }
+  }
+  function glow(x, y, r, rgb, a) {
+    const g = fxc.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,' + a + ')'); g.addColorStop(0.25, 'rgba(' + rgb + ',' + a * 0.7 + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    fxc.fillStyle = g; fxc.beginPath(); fxc.arc(x, y, r, 0, TAU); fxc.fill();
+  }
+  // fingertip guide: a light trail, a ring that fills up, and while waiting a dot that shows the circling motion
+  function drawWindGuide(x, y) {
+    const tr = G.trail, R = 46; fxDirty = true;
+    tr.push([x, y]); if (tr.length > 34) tr.shift();
+    fxc.save(); fxc.lineCap = 'round';
+    for (let i = 1; i < tr.length; i++) {
+      const k = i / tr.length;
+      fxc.strokeStyle = 'rgba(255,214,120,' + (k * 0.85).toFixed(2) + ')'; fxc.lineWidth = 2 + k * 9;
+      fxc.beginPath(); fxc.moveTo(tr[i - 1][0], tr[i - 1][1]); fxc.lineTo(tr[i][0], tr[i][1]); fxc.stroke();
+    }
+    glow(x, y, 26, '255,214,120', 1);
+    if (G.winding) {
+      const waiting = G.circ < 0.5;
+      fxc.lineWidth = 6; fxc.strokeStyle = 'rgba(255,255,255,0.2)'; fxc.beginPath(); fxc.arc(x, y, R, 0, TAU); fxc.stroke();
+      if (waiting) {
+        const a = time * 4.2;
+        for (let k = 0; k < 14; k++) { fxc.strokeStyle = 'rgba(255,224,150,' + (0.95 * (1 - k / 14)).toFixed(2) + ')'; fxc.beginPath(); fxc.arc(x, y, R, a - (k + 1) * 0.13, a - k * 0.13); fxc.stroke(); }
+        glow(x + Math.cos(a) * R, y + Math.sin(a) * R, 16, '255,214,120', 1);
+      } else {
+        fxc.strokeStyle = '#ffd76a'; fxc.shadowColor = '#ffd76a'; fxc.shadowBlur = 14;
+        fxc.beginPath(); fxc.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + TAU * reveal); fxc.stroke();
+        fxc.shadowBlur = 0; fxc.fillStyle = '#fff4d8'; fxc.font = '700 18px "Space Grotesk",sans-serif'; fxc.textAlign = 'center';
+        fxc.fillText(Math.round(reveal * 100) + '%', x, y + R + 26);
+      }
+    }
+    fxc.restore();
   }
   function drawBall(x, y, r) {
     const g = fxc.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
@@ -1053,7 +1155,7 @@ this holiday season and always!</div>
     }
   }
   function stopGestures() {
-    G.on = false; G.charge = 0; G.pose = 'none'; G.hand = null; fxDirty = true;
+    G.on = false; G.charge = 0; G.winding = false; G.flash = 0; G.pose = 'none'; G.hand = null; fxDirty = true;
     if (cam.srcObject) { cam.srcObject.getTracks().forEach((t) => t.stop()); cam.srcObject = null; }
     $('gestureBtn').setAttribute('aria-pressed', 'false'); hud.hidden = true; setReveal(1);
   }
