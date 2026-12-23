@@ -129,6 +129,7 @@ body {
 #card .card-note:focus-visible { background-color: rgba(58, 42, 34, 0.04); }
 #card .card-from { margin-top: 10px; align-self: flex-end; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.3rem; line-height: 1.2; color: var(--red); padding-right: 4px; }
 #card .card-from::before { content: "\2014\00a0"; }
+@media (max-width: 395px) { #card { padding-left: 16px; padding-right: 16px; } #card .card-script { font-size: 2.35rem; white-space: nowrap; } #card .card-note { font-size: 0.9rem; } }
 #card .card-from:has(#cardFrom:empty) { display: none; }
 @media (max-height: 640px) { #card { --cs: 0.7; } }
 @media (max-height: 420px) { #card { --cs: 0.56; } }
@@ -760,13 +761,30 @@ this holiday season and always!</div>
     ['caption', 'caption2'].forEach((id) => $(id).classList.toggle('show', m === 'tree'));
   }
 
-  // greeting cards: one entry per card; the gifts on the tree take them in turn
+  // greeting card: same name and signature every time, with a random wish
   // a link ending in ?to=Name greets that person instead of the default
   const linkTo = (new URLSearchParams(location.search).get('to') || '').trim().slice(0, 40);
   if (linkTo) $('cardTo').textContent = linkTo;
-  const CARDS = [{ to: 'Friend', note: 'Merry Christmas!\nSending you peace, love, and joy\nthis holiday season and always!', from: 'Ansery' }];
-  function showCard(on, idx) {
-    if (on) { const cd = CARDS[(idx || 0) % CARDS.length]; $('cardTo').textContent = linkTo || cd.to; $('cardWish').textContent = cd.note; $('cardFrom').textContent = cd.from || ''; }
+  const CARD = { to: 'Friend', from: 'Ansery' };
+  const WISHES = [   // one is drawn at random each time a gift is opened
+    'Merry Christmas!\nSending you peace, love, and joy\nthis holiday season and always!',
+    'Merry Christmas!\nMay your days be cozy\nand your heart be light.',
+    'Warmest wishes!\nSo grateful to have you\nin my world this year.',
+    'Happy Holidays!\nMay every little moment\nfeel like a gift.',
+    'Ho ho ho!\nMay your cocoa be hot\nand your inbox be empty.',
+    "Merry Christmas!\nCalories don't count\nuntil January. Enjoy!",
+    'You found a gift!\nGood for one long nap\nand zero meetings.',
+    'Santa checked the list.\nYou made the nice one.\n(Just barely!)',
+    "Merry Christmas!\nHere's to new adventures\nand big wins in 2027!",
+    'Wishing you good health,\ngood company, and good luck\nall through the new year!'
+  ];
+  let lastWish = -1;
+  function drawWish() {   // never the same wish twice in a row
+    let k; do { k = Math.floor(rnd() * WISHES.length); } while (k === lastWish);
+    lastWish = k; return WISHES[k];
+  }
+  function showCard(on) {
+    if (on) { $('cardTo').textContent = linkTo || CARD.to; $('cardWish').textContent = drawWish(); $('cardFrom').textContent = CARD.from; }
     state.card = on; $('card').hidden = !on;
     if (on) document.body.classList.add('opened');   // the gifts stop winking once one has been opened
   }
@@ -814,7 +832,7 @@ this holiday season and always!</div>
     el.type = 'button'; el.className = 'hang'; el.setAttribute('aria-label', '打開賀卡 ' + (k + 1));
     if (k % 3 === 1) el.innerHTML = NOTE;
     else { el.innerHTML = GIFT; const w = WRAP[k % WRAP.length]; el.style.setProperty('--c1', w[0]); el.style.setProperty('--c2', w[1]); }
-    el.addEventListener('click', () => showCard(true, k));
+    el.addEventListener('click', () => showCard(true));
     $('hangers').appendChild(el);
     hangers.push({ el, t, R, x: Math.cos(ang) * R, y: Y0 + t * (Y1 - Y0) - 0.02, z: Math.sin(ang) * R, w: 0.36 - t * 0.1 });
   }
