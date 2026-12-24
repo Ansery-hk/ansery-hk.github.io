@@ -1329,27 +1329,53 @@ Sending you peace, love, and joy this holiday season and always!</div>
     if (!G.busy && cam.readyState >= 2) { G.busy = true; G.hands.send({ image: cam }).catch(() => {}).then(() => { G.busy = false; }); }
     setTimeout(pump, 45);
   }
+  // Fetch the hand model up front, so the wait shows real progress and a dead connection is reported instead of looking frozen.
+  // The model library then reads the same files from the browser cache.
+  async function fetchModel() {
+    const simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]));
+    const files = [[simd ? 'hands_solution_simd_wasm_bin.wasm' : 'hands_solution_wasm_bin.wasm', 6026259], ['hands_solution_packed_assets.data', 4326731],
+      small ? ['hand_landmark_lite.tflite', 2071408] : ['hand_landmark_full.tflite', 5478688]];
+    const total = files.reduce((n, f) => n + f[1], 0); let got = 0;
+    for (const [f] of files) {
+      const stop = new AbortController(); let timer;
+      const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), 25000); };   // no data for 25 s: give up
+      try {
+        alive(); const r = await fetch(MP + f, { signal: stop.signal }); if (!r.ok) throw new Error('http');
+        const rd = r.body.getReader();
+        for (;;) {
+          const c = await rd.read(); if (c.done) break; alive(); got += c.value.length;
+          poseLabel('正在下載手勢模型 ' + Math.min(99, Math.round(got / total * 100)) + '%\uff08第一次約 ' + Math.round(total / 1048576) + ' MB\uff09');
+        }
+      } catch (e) { throw new Error('script'); } finally { clearTimeout(timer); }
+    }
+  }
   async function startGestures() {
-    hud.hidden = false; poseLabel('正在啟動攝影機…');
+    if (G.loading) return; G.loading = true;
+    hud.hidden = false; poseLabel('正在啟動攝影機…請按「允許」');
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
       cam.srcObject = stream; await cam.play();
       poseLabel('正在載入手勢模型…');
       if (!G.hands) {
+        if (location.protocol !== 'file:') await fetchModel();
         if (!window.Hands) await loadScript(MP + 'hands.js');
         G.hands = new window.Hands({ locateFile: (f) => MP + f });
         G.hands.setOptions({ maxNumHands: 1, modelComplexity: small ? 0 : 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
         G.hands.onResults((r) => onHand(r));
       }
+      poseLabel('正在啟動手勢辨識…');
+      await Promise.race([G.hands.send({ image: cam }), new Promise((_, no) => setTimeout(() => no(new Error('script')), 60000))]);   // the first picture also starts the model
       G.on = true; $('gestureBtn').setAttribute('aria-pressed', 'true'); poseLabel('把手舉到鏡頭前'); pump();
     } catch (e) {
-      stopGestures();
+      stopGestures(); if (e && e.name !== 'NotAllowedError') G.hands = null;   // start afresh on the next try
       hud.hidden = false;
       poseLabel(e && e.name === 'NotAllowedError' ? '攝影機權限被拒絕。請在瀏覽器網址列允許攝影機後再按一次「手勢」。'
-        : e && e.message === 'script' ? '手勢模型載入失敗，請確認網路可以連線後再試。'
-        : '這個環境無法使用攝影機。請用 https 網址或本機伺服器開啟頁面。');
-    }
+        : e && e.message === 'script' ? '手勢模型下載失敗，網路太慢或連不上。請換個網路，再按一次 ✋。'
+        : e && e.name === 'NotFoundError' ? '找不到攝影機。' : e && e.name === 'NotReadableError' ? '攝影機正被其他程式使用，請關掉後再按一次 ✋。'
+        : /MicroMessenger/i.test(navigator.userAgent) ? '微信裡無法使用攝影機。請點右上角「…」，用瀏覽器打開。'
+        : '這裡無法使用攝影機。請用 Chrome 或 Safari 直接打開網址。');
+    } finally { G.loading = false; }
   }
   function stopGestures() {
     if (G.wishT >= 0) endWish();
