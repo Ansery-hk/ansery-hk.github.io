@@ -284,11 +284,11 @@ Sending you peace, love, and joy this holiday season and always!</div>
   <ul>
     <li>✋ 五指張開：散開</li>
     <li>✊ 握拳：聚成樹／關賀卡</li>
-    <li>✊ 握住 2 秒再張開：丟雪球</li>
+    <li>✊ 握拳滿 3 秒：捏雪球，甩手丟出去</li>
     <li>☝ 食指畫圈：纏燈帶</li>
     <li>✌ 比 YA：放煙花</li>
     <li>3️⃣ 比三：許願</li>
-    <li>👌 拇指食指捏取：打開賀卡</li>
+    <li>🤏 拇指食指捏住：打開賀卡</li>
     <li>🫶 單手貼臉頰比半顆心：變愛心</li>
     <li>🧂 指尖朝下捏著：撒雪</li>
   </ul>
@@ -948,7 +948,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
   const G = { on: false, busy: false, hands: null, hand: null, hist: [], pend: 0, pendPose: 'none', pose: 'none', poseT: 0,
     charge: 0, circ: 0, cx: 0, cy: 0, lastAng: null, vT: 0, x: 0.5, y: 0.5, tipX: 0.5, tipY: 0.5, emit: 0,
     winding: false, doneT: 99, idleT: 0, fxT: 0, flash: 0, flashX: 0, flashY: 0, trail: [],
-    turn: 0, path: [], pickAt: -1e9, wishT: -1, bless: 0, heartOff: 0, hearts: [] };
+    turn: 0, path: [], pickAt: -1e9, moves: [], threwAt: -99, wishT: -1, bless: 0, heartOff: 0, hearts: [] };
   const TURNS = 2;   // finger circles needed to wind the ribbons all the way up
   const balls = [], splats = [];
   const poseLabel = (t) => { $('poseLabel').textContent = t; };
@@ -972,12 +972,12 @@ Sending you peace, love, and joy this holiday season and always!</div>
     const up = reach.map((r) => r > UP), down = reach.map((r) => r < DOWN);
     const pinch = d2(lm[4], lm[8]) / size;
     if ((lm[8].y + lm[12].y) / 2 - w.y > size * 0.55) return Math.min(pinch, d2(lm[4], lm[12]) / size) < 0.55 ? 'salt' : 'other';   // hand hanging down
-    if (pinch < 0.4) {                               // thumb and index touch: the other three fingers decide
-      if (up[1] && up[2] && !down[3]) return 'pinch';
-    }
+    // thumb and index tips touch, whatever the other fingers do; in a fist both sit against the palm, so that does not count
+    const palm = d3(v[0], v[9]) || 1e-3;
+    if (pinch < 0.36 && reach[0] < 1.68 && d3(v[4], v[9]) > palm * 0.52 && d3(v[8], v[5]) > palm * 0.42) return 'pinch';
     // half a heart held to the cheek: four fingers together, curved over, the thumb well apart (like the letter C)
-    const bend = [5, 9, 13, 17].map((m) => angle(v[0], v[m], v[m], v[m + 3])), arch = (bend[0] + bend[1] + bend[2]) / 3, palm = d3(v[0], v[9]) || 1e-3;
-    if (pinch >= 0.4 && arch > 48 && arch < 98 && Math.min(...bend) > 28 && Math.max(bend[0], bend[1], bend[2]) - Math.min(bend[0], bend[1], bend[2]) < 32
+    const bend = [5, 9, 13, 17].map((m) => angle(v[0], v[m], v[m], v[m + 3])), arch = (bend[0] + bend[1] + bend[2]) / 3;
+    if (pinch >= 0.36 && arch > 48 && arch < 98 && Math.min(...bend) > 28 && Math.max(bend[0], bend[1], bend[2]) - Math.min(bend[0], bend[1], bend[2]) < 32
       && Math.min(reach[0], reach[1], reach[2]) > 1.09 && d3(v[8], v[20]) < palm * 0.78 && d3(v[4], v[8]) > palm * 0.58
       && angle(v[9], v[10], v[11], v[12]) < 125) return 'heart';
     if (down.every(Boolean)) return Math.max(reach[0], reach[1], reach[2]) < 1.18 ? 'fist' : 'other';
@@ -990,7 +990,22 @@ Sending you peace, love, and joy this holiday season and always!</div>
   }
   // a gesture counts only once it has been held this long (ms), so shapes passed on the way to another one are ignored
   const HOLD = { none: 500, other: 250, point: 250, victory: 350, salt: 350, fist: 350, pinch: 450, heart: 600, open: 600, three: 650 };
-  const NAMES = { point: '☝ 畫圈纏燈帶', victory: '✌ 煙花', salt: '撒雪', fist: '✊ 聚成樹', pinch: '👌 賀卡', heart: '🫶 臉頰比心', open: '✋ 散開', three: '比三 · 許願' };
+  const NAMES = { point: '☝ 畫圈纏燈帶', victory: '✌ 煙花', salt: '撒雪', fist: '✊ 聚成樹', pinch: '🤏 賀卡', heart: '🫶 臉頰比心', open: '✋ 散開', three: '比三 · 許願' };
+  // a packed snowball leaves the hand on a throwing motion: a quick swing, or a push toward the camera
+  function trackThrow(lm, now) {
+    const M = G.moves;
+    if (G.charge < 1) { M.length = 0; return; }
+    if (!lm) {                                       // a fast hand blurs and gets lost: that was the throw if it was already moving
+      if (M.length > 1 && now - M[M.length - 1].t < 400) { const a = M[0], b = M[M.length - 1]; if (Math.hypot(b.x - a.x, b.y - a.y) > b.s * 0.55) throwBall(b.x - a.x, b.y - a.y); }
+      return;
+    }
+    const ratio = cam.videoWidth / cam.videoHeight || 1;
+    M.push({ t: now, x: (1 - lm[9].x) * ratio, y: lm[9].y, s: d2(lm[0], lm[9]) || 1e-3, w: d2(lm[5], lm[17]) || 1e-3 });
+    while (M.length > 2 && now - M[0].t > 280) M.shift();
+    const a = M[0], b = M[M.length - 1], dx = b.x - a.x, dy = b.y - a.y;
+    if (M.length < 2) return;
+    if (Math.hypot(dx, dy) > Math.max(a.s, b.s) * 1.05 || (b.s > a.s * 1.35 && b.w > a.w * 1.35)) throwBall(dx, dy);
+  }
   function onHand(res, now) {
     if (now === undefined) now = performance.now();
     const lm = res.multiHandLandmarks && res.multiHandLandmarks[0], world = res.multiHandWorldLandmarks && res.multiHandWorldLandmarks[0];
@@ -999,10 +1014,11 @@ Sending you peace, love, and joy this holiday season and always!</div>
       G.x += (1 - lm[9].x - G.x) * 0.5; G.y += (lm[9].y - G.y) * 0.5;
       G.tipX = 1 - lm[8].x; G.tipY = lm[8].y;
     }
+    trackThrow(lm, now);
     const p = lm ? classify(lm, world) : 'none', H = G.hist;
     H.push([now, p]); while (H.length > 2 && now - H[1][0] >= 700) H.shift();
     if (p === G.pose) { G.pend = 0; return; }
-    const hold = p === 'open' && G.charge > 0.25 ? 150 : HOLD[p];
+    const hold = HOLD[p];
     let since = now, miss = 0, n = 0;                // how long this shape has been held, forgiving a single misread frame
     for (let i = H.length - 1; i >= 0; i--) { if (H[i][1] === p) { since = H[i][0]; n++; } else if (++miss > 1) break; }
     G.pend = Math.min(1, (now - since) / hold); G.pendPose = p;
@@ -1014,7 +1030,10 @@ Sending you peace, love, and joy this holiday season and always!</div>
     if (p === 'none') { G.charge = 0; return; }
     cancelIntro();
     if (G.wishT >= 0) { G.charge = 0; return; }      // nothing interrupts a wish
-    if (p === 'open') { G.threw = G.charge > 0.25; if (G.threw) throwBall(); else if (!state.card) setMode('scatter'); }   // letting go of a gift must not scatter or close anything
+    if (p === 'open') {
+      if (G.charge >= 1) return;                     // a finished snowball rests on the open palm until it is thrown
+      if (!state.card && time - G.threwAt > 1.6) setMode('scatter');   // a hand opening after a throw or after taking a gift scatters nothing
+    }
     else if (p === 'fist') { showCard(false); if (state.mode !== 'tree') setMode('tree'); return; }
     else if (p === 'point') {
       if (state.mode !== 'tree' || revealWhole) setMode('tree');   // also ends an opening that is still running
@@ -1124,8 +1143,10 @@ Sending you peace, love, and joy this holiday season and always!</div>
     G.flash = 1; G.flashX = (v.x * 0.5 + 0.5) * window.innerWidth; G.flashY = (-v.y * 0.5 + 0.5) * window.innerHeight;
     G.vN++;
   }
-  function throwBall() {
-    balls.push({ x: G.x * window.innerWidth, y: G.y * window.innerHeight, r: 26 + G.charge * 58, t: 0 });
+  function throwBall(dx, dy) {
+    const W = window.innerWidth, H = window.innerHeight, x = G.x * W, y = G.y * H, n = Math.hypot(dx, dy) || 1, go = Math.min(W, H) * 0.32;
+    balls.push({ x, y, x0: x, y0: y, x1: Math.max(W * 0.1, Math.min(W * 0.9, x + dx / n * go)), y1: Math.max(H * 0.12, Math.min(H * 0.85, y + dy / n * go)), r: 84, t: 0 });
+    G.charge = 0; G.moves.length = 0; G.threwAt = time; if (G.pose === 'fist') G.poseT = 0;
   }
   function splat(b) {
     const blobs = [], drips = [], spray = [];
@@ -1141,6 +1162,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
       fSpawn(4, wpos.x, wpos.y, wpos.z, (rnd() - 0.5) * 2.4, rnd() * 1.6, (rnd() - 0.5) * 1.2, 1.6 + rnd() * 1.4, fc, 0.05 + rnd() * 0.06);
     }
   }
+  const THROW = '雪球好了！甩手丟出去';
   function gestureTick(dt) {
     windTick(dt); wishTick(dt); G.flash = Math.max(0, G.flash - dt * 2.6);
     if (state.mode === 'heart') { G.heartOff = G.pose === 'heart' ? 0 : G.heartOff + dt; if (G.heartOff > 1.8) setMode('tree'); }   // hand gone: back to the tree
@@ -1148,9 +1170,11 @@ Sending you peace, love, and joy this holiday season and always!</div>
     G.poseT += dt;
     if (G.wishT >= 0) { poseLabel(G.wishT < HIT ? '許下你的願望…' : '願望成真 ✨'); return; }
     const pose = G.pose;
+    if (pose === 'other' && G.charge < 1) G.charge = Math.max(0, G.charge - dt / 1.5);   // an unfinished snowball falls apart
+    if (pose === 'other' && G.charge >= 1) poseLabel(THROW);
     if (pose === 'fist') {                           // keep the fist closed to pack a snowball
-      if (G.poseT > 0.9) G.charge = Math.min(1, G.charge + dt / 1.4);
-      poseLabel(G.charge > 0.25 ? '雪球捏好了，張開手丟出去' : '握拳 · 聚成聖誕樹');
+      if (time - G.threwAt > 1) G.charge = Math.min(1, G.charge + dt / 2.7);   // about 3 s in all, counting the moment it takes to recognize the fist
+      poseLabel(G.charge >= 1 ? THROW : G.charge > 0.3 ? '捏雪球中，繼續握住…' : time - G.threwAt < 1.5 ? '雪球丟出去了' : '握拳 · 聚成聖誕樹');
     } else if (pose === 'point') {                   // circling the index finger winds the garlands upward
       G.cx += (G.tipX - G.cx) * 0.05; G.cy += (G.tipY - G.cy) * 0.05;
       const dx = G.tipX - G.cx, dy = G.tipY - G.cy;
@@ -1190,7 +1214,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
     } else if (pose === 'victory') {
       G.vT -= dt; if (G.vT <= 0) { handFire(); G.vT = 0.55; }
       poseLabel('比 YA · 放煙花');
-    } else if (pose === 'open') poseLabel(G.threw ? '雪球丟出去了' : state.card ? '握拳關閉賀卡' : '五指張開 · 散開');
+    } else if (pose === 'open') poseLabel(G.charge >= 1 ? THROW : time - G.threwAt < 1.5 ? '雪球丟出去了' : state.card ? '握拳關閉賀卡' : '五指張開 · 散開');
     else if (pose === 'none' || pose === 'three' || pose === 'other') poseLabel('把手舉到鏡頭前');
   }
   let fxDirty = false;
@@ -1211,7 +1235,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
       fxc.fill(); fxc.restore(); fxDirty = true;
     }
     for (let i = balls.length - 1; i >= 0; i--) {    // thrown snowball: a quick flight toward the glass, then the splat
-      const b = balls[i]; b.t += dt; const k = b.t / 0.24;
+      const b = balls[i]; b.t += dt; const k = b.t / 0.32; b.x = b.x0 + (b.x1 - b.x0) * Math.min(1, k); b.y = b.y0 + (b.y1 - b.y0) * Math.min(1, k);
       if (k >= 1) { balls.splice(i, 1); splat(b); continue; }
       drawBall(b.x, b.y, b.r * (1.35 - 0.55 * k)); fxDirty = true;
     }
@@ -1227,7 +1251,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
       fxc.fillStyle = '#ff6fae'; fxc.shadowColor = '#ff9cc8'; fxc.shadowBlur = 16; fxc.beginPath(); fxc.moveTo(0, k);
       fxc.bezierCurveTo(-k * 1.6, -k * 0.1, -k * 0.9, -k * 1.2, 0, -k * 0.4); fxc.bezierCurveTo(k * 0.9, -k * 1.2, k * 1.6, -k * 0.1, 0, k); fxc.fill(); fxc.restore(); fxDirty = true;
     }
-    if (G.on && G.hand && G.wishT < 0 && G.pend > 0.15 && NAMES[G.pendPose]) {   // what is being recognized, filling up until it counts
+    if (G.on && G.hand && G.wishT < 0 && G.charge < 1 && G.pend > 0.15 && NAMES[G.pendPose]) {   // what is being recognized, filling up until it counts
       const x = G.x * W, y = G.y * H;
       fxc.save(); fxc.lineWidth = 5; fxc.lineCap = 'round'; fxc.strokeStyle = 'rgba(255,255,255,0.22)'; fxc.beginPath(); fxc.arc(x, y, 40, 0, TAU); fxc.stroke();
       fxc.strokeStyle = '#ffd76a'; fxc.beginPath(); fxc.arc(x, y, 40, -Math.PI / 2, -Math.PI / 2 + TAU * G.pend); fxc.stroke();
@@ -1242,9 +1266,18 @@ Sending you peace, love, and joy this holiday season and always!</div>
       fxDirty = true;
     } else if (G.on && G.hand) {
       const x = G.x * W, y = G.y * H;
-      if (G.charge > 0.02) drawBall(x, y, 10 + G.charge * 52);
-      fxc.strokeStyle = 'rgba(246,205,114,0.8)'; fxc.lineWidth = 2;
-      fxc.beginPath(); fxc.arc(x, y, 16 + G.charge * 52, 0, TAU); fxc.stroke(); fxDirty = true;
+      const full = G.charge >= 1, pack = Math.max(0, (G.charge - 0.3) / 0.7), r = pack > 0 ? 14 + pack * 48 + (full ? 4 * Math.sin(time * 9) : 0) : 0;
+      if (r) drawBall(x, y, r);
+      fxc.save(); fxc.lineWidth = r ? 5 : 2; fxc.strokeStyle = r ? 'rgba(255,255,255,0.25)' : 'rgba(246,205,114,0.8)';
+      fxc.beginPath(); fxc.arc(x, y, r ? 78 : 16, 0, TAU); fxc.stroke();
+      if (r) {                                       // the ring fills while the snowball is packed, then the prompt to throw appears
+        fxc.strokeStyle = '#ffd76a'; fxc.lineCap = 'round'; fxc.beginPath(); fxc.arc(x, y, 78, -Math.PI / 2, -Math.PI / 2 + TAU * G.charge); fxc.stroke();
+        const up = y > H * 0.3 ? -1 : 1, ty = y + up * 108 + (up > 0 ? 14 : 0);
+        fxc.fillStyle = '#fff4d8'; fxc.shadowColor = '#000'; fxc.shadowBlur = 10; fxc.textAlign = 'center';
+        fxc.font = '700 ' + (full ? Math.round(32 + 3 * Math.sin(time * 9)) : 18) + 'px "Space Grotesk",sans-serif';
+        fxc.fillText(full ? '丟出去！' : '繼續握住…', Math.max(90, Math.min(W - 90, x)), ty);
+      }
+      fxc.restore(); fxDirty = true;
     }
   }
   function glow(x, y, r, rgb, a) {
@@ -1320,7 +1353,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
   }
   function stopGestures() {
     if (G.wishT >= 0) endWish();
-    G.on = false; G.hist.length = 0; G.pend = 0; G.hearts.length = 0; G.charge = 0; G.winding = false; G.flash = 0; G.pose = 'none'; G.hand = null; fxDirty = true;
+    G.on = false; G.hist.length = 0; G.moves.length = 0; G.pend = 0; G.hearts.length = 0; G.charge = 0; G.winding = false; G.flash = 0; G.pose = 'none'; G.hand = null; fxDirty = true;
     if (cam.srcObject) { cam.srcObject.getTracks().forEach((t) => t.stop()); cam.srcObject = null; }
     $('gestureBtn').setAttribute('aria-pressed', 'false'); hud.hidden = true; setReveal(1);
   }
