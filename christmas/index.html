@@ -292,7 +292,6 @@ Sending you peace, love, and joy this holiday season and always!</div>
     <li data-t="liThree"></li>
     <li data-t="liPinch"></li>
     <li data-t="liHeart"></li>
-    <li data-t="liSalt"></li>
   </ul>
 </aside>
 
@@ -320,10 +319,10 @@ window.XT = (function () {
       hint: '點禮物打開賀卡 · 轉動聖誕樹變換顏色 · 點天空放煙花',
       fallback: '這個瀏覽器無法啟用 WebGL，所以看不到 3D 粒子效果。請改用新版 Chrome、Edge 或 Safari 開啟。',
       liOpen: '✋ 五指張開：散開', liFist: '✊ 握拳：聚成樹／關賀卡', liRock: '🤘 搖滾手勢：團雪球，甩手丟出去', liPoint: '☝ 食指畫圈：纏燈帶', liVictory: '✌ 比 YA：放煙花',
-      liThree: '3️⃣ 比三：許願', liPinch: '🤏 拇指食指捏住：打開賀卡', liHeart: '🫶 單手貼臉頰比半顆心：變愛心', liSalt: '🧂 指尖朝下捏著：撒雪',
-      nOpen: '✋ 散開', nFist: '✊ 聚成樹', nRock: '🤘 團雪球', nPoint: '☝ 畫圈纏燈帶', nVictory: '✌ 煙花', nThree: '比三 · 許願', nPinch: '🤏 賀卡', nHeart: '🫶 臉頰比心', nSalt: '🧂 撒雪',
+      liThree: '3️⃣ 比三：許願', liPinch: '🤏 拇指食指捏住：打開賀卡', liHeart: '🫶 單手貼臉頰比半顆心：變愛心',
+      nOpen: '✋ 散開', nFist: '✊ 聚成樹', nRock: '🤘 團雪球', nPoint: '☝ 畫圈纏燈帶', nVictory: '✌ 煙花', nThree: '比三 · 許願', nPinch: '🤏 賀卡', nHeart: '🫶 臉頰比心',
       raise: '把手舉到鏡頭前', wishing: '許下你的願望…', granted: '願望成真 ✨', packing: '團雪球中…', ready: '雪球好了！甩手丟出去', throwIt: '丟出去！', thrown: '雪球丟出去了',
-      fist: '握拳 · 聚成聖誕樹', winding: (n) => '繼續畫圈 · 燈帶 ' + n + '%', wound: '燈帶纏好了', circle: '用食指在空中畫圈', salt: '撒雪中 · 搓一搓撒更多',
+      fist: '握拳 · 聚成聖誕樹', winding: (n) => '繼續畫圈 · 燈帶 ' + n + '%', wound: '燈帶纏好了', circle: '用食指在空中畫圈',
       pinch: '再捏一次換一張 · 握拳關閉', heart: '比心 · 送你一顆心', victory: '比 YA · 放煙花', open: '五指張開 · 散開', closeCard: '握拳關閉賀卡',
       askCam: '正在啟動攝影機…請按「允許」', loading: '正在載入手勢模型…', fetching: (n, mb) => '正在下載手勢模型 ' + n + '%（第一次約 ' + mb + ' MB）', starting: '正在啟動手勢辨識…',
       denied: '攝影機權限被拒絕。請在瀏覽器網址列允許攝影機，再按一次 ✋。', offline: '手勢模型下載失敗，網路太慢或連不上。請換個網路，再按一次 ✋。', noCam: '找不到攝影機。',
@@ -336,10 +335,10 @@ window.XT = (function () {
       hint: 'Tap a gift to open a card · Spin the tree to change colors · Tap the sky for fireworks',
       fallback: 'This browser can’t turn on WebGL, so the 3D particles won’t show. Please open this page in a current version of Chrome, Edge, or Safari.',
       liOpen: '✋ Open palm: scatter', liFist: '✊ Fist: gather the tree / close the card', liRock: '🤘 Rock on: pack a snowball, swing to throw', liPoint: '☝ Circle your finger: wind the lights', liVictory: '✌ Peace sign: fireworks',
-      liThree: '3️⃣ Three fingers: make a wish', liPinch: '🤏 Pinch: open a card', liHeart: '🫶 Half heart on your cheek: big heart', liSalt: '🧂 Pinch pointing down: sprinkle snow',
-      nOpen: '✋ Scatter', nFist: '✊ Gather', nRock: '🤘 Snowball', nPoint: '☝ Circle to wind lights', nVictory: '✌ Fireworks', nThree: 'Three · Make a wish', nPinch: '🤏 Card', nHeart: '🫶 Cheek heart', nSalt: '🧂 Snow',
+      liThree: '3️⃣ Three fingers: make a wish', liPinch: '🤏 Pinch: open a card', liHeart: '🫶 Half heart on your cheek: big heart',
+      nOpen: '✋ Scatter', nFist: '✊ Gather', nRock: '🤘 Snowball', nPoint: '☝ Circle to wind lights', nVictory: '✌ Fireworks', nThree: 'Three · Make a wish', nPinch: '🤏 Card', nHeart: '🫶 Cheek heart',
       raise: 'Hold your hand up to the camera', wishing: 'Make a wish…', granted: 'Wish granted ✨', packing: 'Packing a snowball…', ready: 'Snowball ready! Swing your hand to throw', throwIt: 'Throw it!', thrown: 'Snowball thrown',
-      fist: 'Fist · Gathering the tree', winding: (n) => 'Keep circling · Lights ' + n + '%', wound: 'The lights are up', circle: 'Draw circles in the air', salt: 'Snowing · Rub your fingers for more',
+      fist: 'Fist · Gathering the tree', winding: (n) => 'Keep circling · Lights ' + n + '%', wound: 'The lights are up', circle: 'Draw circles in the air',
       pinch: 'Pinch again for a new card · Fist to close', heart: 'A heart for you', victory: 'Peace sign · Fireworks', open: 'Open palm · Scatter', closeCard: 'Make a fist to close the card',
       askCam: 'Starting the camera… Please tap “Allow”', loading: 'Loading the hand model…', fetching: (n, mb) => 'Downloading the hand model: ' + n + '% (about ' + mb + ' MB the first time)', starting: 'Starting hand tracking…',
       denied: 'Camera access was blocked. Allow the camera in your browser’s address bar, then tap ✋ again.', offline: 'The hand model didn’t download. The connection is slow or blocked. Try another network, then tap ✋ again.', noCam: 'No camera found.',
@@ -1037,7 +1036,7 @@ window.XT = (function () {
     const reach = [5, 9, 13, 17].map((m) => d3(v[m + 3], v[0]) / (d3(v[m], v[0]) || 1e-3));
     const up = reach.map((r) => r > UP), down = reach.map((r) => r < DOWN);
     const pinch = d2(lm[4], lm[8]) / size;
-    if ((lm[8].y + lm[12].y) / 2 - w.y > size * 0.55) return Math.min(pinch, d2(lm[4], lm[12]) / size) < 0.55 ? 'salt' : 'other';   // hand hanging down
+    if ((lm[8].y + lm[12].y) / 2 - w.y > size * 0.55) return 'other';   // a hand hanging down means nothing
     // thumb and index tips touch, whatever the other fingers do; in a fist both sit against the palm, so that does not count
     const palm = d3(v[0], v[9]) || 1e-3;
     if (pinch < 0.36 && reach[0] < 1.68 && d3(v[4], v[9]) > palm * 0.52 && d3(v[8], v[5]) > palm * 0.42) return 'pinch';
@@ -1056,8 +1055,8 @@ window.XT = (function () {
     return 'other';
   }
   // a gesture counts only once it has been held this long (ms), so shapes passed on the way to another one are ignored
-  const HOLD = { none: 500, other: 250, point: 250, victory: 350, salt: 350, rock: 450, fist: 350, pinch: 450, heart: 600, open: 600, three: 650 };
-  const NAMES = { point: 'nPoint', victory: 'nVictory', salt: 'nSalt', fist: 'nFist', rock: 'nRock', pinch: 'nPinch', heart: 'nHeart', open: 'nOpen', three: 'nThree' };
+  const HOLD = { none: 500, other: 250, point: 250, victory: 350, rock: 450, fist: 350, pinch: 450, heart: 600, open: 600, three: 650 };
+  const NAMES = { point: 'nPoint', victory: 'nVictory', fist: 'nFist', rock: 'nRock', pinch: 'nPinch', heart: 'nHeart', open: 'nOpen', three: 'nThree' };
   // a packed snowball leaves the hand on a throwing motion: a quick swing, or a push toward the camera
   function trackThrow(lm, now) {
     const M = G.moves;
@@ -1263,17 +1262,6 @@ window.XT = (function () {
         if (sy > sx * 0.4 && sx > sy * 0.25) { startWind(); G.circ = 1; } 
       }
       poseLabel(G.winding ? 'winding' : G.doneT < 2.5 ? 'wound' : 'circle', Math.round(reveal * 100));
-    } else if (pose === 'salt' && G.hand) {          // a pinch of snow, sprinkled like salt; rubbing or shaking the hand pours more
-      const a = G.hand[4], b = G.hand[8], tx = 1 - (a.x + b.x) / 2, ty = (a.y + b.y) / 2;
-      G.shake = (G.shake || 0) * Math.exp(-dt * 3) + Math.min(0.2, Math.hypot(tx - (G.px || tx), ty - (G.py || ty))) * 5; G.px = tx; G.py = ty;
-      G.emit = Math.min(G.emit + dt * (small ? 90 : 170) * (1 + Math.min(2, G.shake)), 24);
-      const wpos = screenToWorld(tx * window.innerWidth, ty * window.innerHeight, 1.2);
-      while (G.emit >= 1) {
-        G.emit -= 1; const big = rnd() < 0.12;
-        fc.setRGB(0.94, 0.97, 1);
-        fSpawn(4, wpos.x + (rnd() - 0.5) * 0.12, wpos.y, wpos.z + (rnd() - 0.5) * 0.1, (rnd() + rnd() - 1) * 1.3, -0.5 - rnd() * 0.9, (rnd() - 0.5) * 0.9, 2.2 + rnd() * 2, fc, big ? 0.1 + rnd() * 0.05 : 0.03 + rnd() * 0.035);
-      }
-      poseLabel('salt');
     } else if (pose === 'pinch') poseLabel('pinch');
     else if (pose === 'heart') {
       G.emit += dt * 7;
@@ -1326,8 +1314,8 @@ window.XT = (function () {
       fxc.fillStyle = '#fff4d8'; fxc.shadowColor = '#000'; fxc.shadowBlur = 8; fxc.font = '700 17px "Space Grotesk",sans-serif'; fxc.textAlign = 'center'; fxc.fillText(T(NAMES[G.pendPose]), Math.max(80, Math.min(W - 80, x)), y + 66); fxc.restore(); fxDirty = true;
     }
     if (G.wishT >= 0) fxDirty = true;
-    else if (G.on && G.hand && !G.charge && (G.pose === 'salt' || G.pose === 'pinch' || G.pose === 'heart')) {
-      const a = G.hand[4], b = G.hand[8]; glow((1 - (a.x + b.x) / 2) * W, (a.y + b.y) / 2 * H, 34 + 6 * Math.sin(time * 9), G.pose === 'heart' ? '255,120,180' : G.pose === 'salt' ? '205,226,255' : '255,214,120', 0.9); fxDirty = true;
+    else if (G.on && G.hand && !G.charge && (G.pose === 'pinch' || G.pose === 'heart')) {
+      const a = G.hand[4], b = G.hand[8]; glow((1 - (a.x + b.x) / 2) * W, (a.y + b.y) / 2 * H, 34 + 6 * Math.sin(time * 9), G.pose === 'heart' ? '255,120,180' : '255,214,120', 0.9); fxDirty = true;
     } else if (G.on && G.hand && !G.charge && G.pose === 'point') drawWindGuide(G.tipX * W, G.tipY * H);
     else if (G.on && G.hand && !G.charge && G.pose === 'victory') {
       [8, 12].forEach((q) => { const t = G.hand[q], x = (1 - t.x) * W, y = t.y * H, r = 20 + 6 * Math.sin(time * 14 + q); glow(x, y, r * 1.8, '255,214,120', 0.85); });
