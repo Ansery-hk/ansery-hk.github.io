@@ -154,6 +154,8 @@ body {
   opacity: 0; transition: opacity 0.7s, transform 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 #wishText.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#wishText:lang(zh) { font-family: "Songti TC", "Noto Serif TC", "PMingLiU", "Songti SC", "SimSun", serif; font-weight: 600; font-size: clamp(32px, 5.6vw, 72px); line-height: 1.35; letter-spacing: 0.06em; }
+#langBtn { min-width: 44px; font-size: 0.85rem; font-weight: 700; }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #gestureHud {
   position: fixed;
@@ -184,7 +186,7 @@ body {
 }
 .masthead p { margin: 0; color: #c9c5bb; font-family: var(--font-display); font-size: 0.92rem; letter-spacing: 0.02em; text-shadow: 0 0 6px rgba(0, 0, 0, 0.8); }
 @media (max-width: 720px) { .masthead p { margin-top: 12px; font-size: 0.85rem; } }
-@media (max-width: 520px) { .masthead { top: calc(env(safe-area-inset-top, 0px) + 54px); } .masthead p { margin-top: 0; } }   /* below the buttons */
+@media (max-width: 640px) { .masthead { top: calc(env(safe-area-inset-top, 0px) + 54px); } .masthead p { margin-top: 0; } }   /* below the buttons */
 
 .topbar {
   position: fixed;
@@ -242,15 +244,15 @@ body.opened .hang::after { animation: none; }
 <body>
 
 
-<canvas id="stage" aria-label="3D 粒子聖誕樹動畫"></canvas>
+<canvas id="stage" data-ta="stage"></canvas>
 
 <div id="code" aria-hidden="true"><pre id="codeText"></pre><pre id="codeText2"></pre></div>
 <div id="hangers"></div>
 <div id="caption" class="script" aria-hidden="true">Merry Christmas</div>
 <div id="caption2" class="script" aria-hidden="true">Merry Christmas</div>
 
-<aside id="card" role="dialog" aria-label="聖誕賀卡" hidden>
-  <button class="card-close" id="cardClose" type="button" aria-label="關閉賀卡">×</button>
+<aside id="card" role="dialog" data-ta="card" hidden>
+  <button class="card-close" id="cardClose" type="button" data-ta="cardClose">×</button>
   <div class="card-top" aria-hidden="true">
     <svg class="postmark" viewBox="0 0 96 78" fill="none" stroke="#3a2a22" stroke-width="1.6">
       <circle cx="36" cy="39" r="27"/><circle cx="36" cy="39" r="19" stroke-width="1"/>
@@ -271,41 +273,99 @@ body.opened .hang::after { animation: none; }
   <p class="card-script">Merry Christmas</p>
   <p class="card-rule" aria-hidden="true">✦</p>
   <p class="card-to">Dear <span id="cardTo">Friend</span>:</p>
-  <div class="card-note" id="cardWish" contenteditable="true" role="textbox" aria-multiline="true" aria-label="賀卡內容" data-ph="點這裡寫下你想說的話…">Merry Christmas!
+  <div class="card-note" id="cardWish" contenteditable="true" role="textbox" aria-multiline="true" data-ta="cardNote" data-ph="">Merry Christmas!
 Sending you peace, love, and joy this holiday season and always!</div>
   <p class="card-from"><span id="cardFrom">Ansery</span></p>
 </aside>
 <canvas id="fx" aria-hidden="true"></canvas>
 <p id="wishText" class="script" aria-live="polite"></p>
 
-<aside id="gestureHud" aria-label="手勢辨識" hidden>
+<aside id="gestureHud" data-ta="hud" hidden>
   <video id="cam" playsinline muted></video>
   <p id="poseLabel" aria-live="polite"></p>
   <ul>
-    <li>✋ 五指張開：散開</li>
-    <li>✊ 握拳：聚成樹／關賀卡</li>
-    <li>🤘 搖滾手勢：團雪球，甩手丟出去</li>
-    <li>☝ 食指畫圈：纏燈帶</li>
-    <li>✌ 比 YA：放煙花</li>
-    <li>3️⃣ 比三：許願</li>
-    <li>🤏 拇指食指捏住：打開賀卡</li>
-    <li>🫶 單手貼臉頰比半顆心：變愛心</li>
-    <li>🧂 指尖朝下捏著：撒雪</li>
+    <li data-t="liOpen"></li>
+    <li data-t="liFist"></li>
+    <li data-t="liRock"></li>
+    <li data-t="liPoint"></li>
+    <li data-t="liVictory"></li>
+    <li data-t="liThree"></li>
+    <li data-t="liPinch"></li>
+    <li data-t="liHeart"></li>
+    <li data-t="liSalt"></li>
   </ul>
 </aside>
 
 <header class="masthead">
   <h1>Christmas secret</h1>
-  <p>Tap a gift to open a card · Spin the tree to change colors · Tap the sky for fireworks</p>
+  <p data-t="hint"></p>
 </header>
 
 <div class="topbar">
-  <button class="btn icon" id="replayBtn" type="button" aria-label="重播開場" title="重播開場">↻</button>
-  <button class="btn icon" id="fullBtn" type="button" aria-label="全螢幕" title="全螢幕">⛶</button>
-  <button class="btn icon" id="gestureBtn" type="button" aria-pressed="false" aria-label="手勢" title="手勢" hidden>✋</button>
+  <button class="btn icon" id="langBtn" type="button" data-t="langBtn" data-ta="langName"></button>
+  <button class="btn icon" id="replayBtn" type="button" data-ta="replay">↻</button>
+  <button class="btn icon" id="fullBtn" type="button" data-ta="full">⛶</button>
+  <button class="btn icon" id="gestureBtn" type="button" aria-pressed="false" data-ta="gesture" hidden>✋</button>
 </div>
 
-<div id="fallback" hidden>這個瀏覽器無法啟用 WebGL，所以看不到 3D 粒子效果。請改用新版 Chrome、Edge 或 Safari 開啟。</div>
+<div id="fallback" data-t="fallback" hidden></div>
+
+<script>
+/* Every word on the page, in both languages. The greeting card itself is always in English. Functions fill in numbers. */
+window.XT = (function () {
+  const TEXT = {
+    zh: {
+      langBtn: 'EN', langName: 'Switch to English', stage: '3D 粒子聖誕樹動畫', card: '聖誕賀卡', cardClose: '關閉賀卡', cardNote: '賀卡內容', cardPh: '點這裡寫下你想說的話…',
+      hud: '手勢辨識', replay: '重播開場', full: '全螢幕', gesture: '手勢', openCard: '打開賀卡',
+      hint: '點禮物打開賀卡 · 轉動聖誕樹變換顏色 · 點天空放煙花',
+      fallback: '這個瀏覽器無法啟用 WebGL，所以看不到 3D 粒子效果。請改用新版 Chrome、Edge 或 Safari 開啟。',
+      liOpen: '✋ 五指張開：散開', liFist: '✊ 握拳：聚成樹／關賀卡', liRock: '🤘 搖滾手勢：團雪球，甩手丟出去', liPoint: '☝ 食指畫圈：纏燈帶', liVictory: '✌ 比 YA：放煙花',
+      liThree: '3️⃣ 比三：許願', liPinch: '🤏 拇指食指捏住：打開賀卡', liHeart: '🫶 單手貼臉頰比半顆心：變愛心', liSalt: '🧂 指尖朝下捏著：撒雪',
+      nOpen: '✋ 散開', nFist: '✊ 聚成樹', nRock: '🤘 團雪球', nPoint: '☝ 畫圈纏燈帶', nVictory: '✌ 煙花', nThree: '比三 · 許願', nPinch: '🤏 賀卡', nHeart: '🫶 臉頰比心', nSalt: '🧂 撒雪',
+      raise: '把手舉到鏡頭前', wishing: '許下你的願望…', granted: '願望成真 ✨', packing: '團雪球中…', ready: '雪球好了！甩手丟出去', throwIt: '丟出去！', thrown: '雪球丟出去了',
+      fist: '握拳 · 聚成聖誕樹', winding: (n) => '繼續畫圈 · 燈帶 ' + n + '%', wound: '燈帶纏好了', circle: '用食指在空中畫圈', salt: '撒雪中 · 搓一搓撒更多',
+      pinch: '再捏一次換一張 · 握拳關閉', heart: '比心 · 送你一顆心', victory: '比 YA · 放煙花', open: '五指張開 · 散開', closeCard: '握拳關閉賀卡',
+      askCam: '正在啟動攝影機…請按「允許」', loading: '正在載入手勢模型…', fetching: (n, mb) => '正在下載手勢模型 ' + n + '%（第一次約 ' + mb + ' MB）', starting: '正在啟動手勢辨識…',
+      denied: '攝影機權限被拒絕。請在瀏覽器網址列允許攝影機，再按一次 ✋。', offline: '手勢模型下載失敗，網路太慢或連不上。請換個網路，再按一次 ✋。', noCam: '找不到攝影機。',
+      camBusy: '攝影機正被其他程式使用，請關掉後再按一次 ✋。', wechat: '微信裡無法使用攝影機。請點右上角「…」，用瀏覽器打開。', unsupported: '這裡無法使用攝影機。請用 Chrome 或 Safari 直接打開網址。',
+      wish: '許下你的願望…', bless0: '願你願望成真', bless1: '星星聽見了你的願望', bless2: '你的願望正在路上', bless3: '願你所有夢想都實現'
+    },
+    en: {
+      langBtn: '中', langName: '切換為中文', stage: 'Animated 3D particle Christmas tree', card: 'Christmas card', cardClose: 'Close card', cardNote: 'Card message', cardPh: 'Tap here to write your own message…',
+      hud: 'Hand gestures', replay: 'Replay the opening', full: 'Full screen', gesture: 'Hand gestures', openCard: 'Open card',
+      hint: 'Tap a gift to open a card · Spin the tree to change colors · Tap the sky for fireworks',
+      fallback: 'This browser can’t turn on WebGL, so the 3D particles won’t show. Please open this page in a current version of Chrome, Edge, or Safari.',
+      liOpen: '✋ Open palm: scatter', liFist: '✊ Fist: gather the tree / close the card', liRock: '🤘 Rock on: pack a snowball, swing to throw', liPoint: '☝ Circle your finger: wind the lights', liVictory: '✌ Peace sign: fireworks',
+      liThree: '3️⃣ Three fingers: make a wish', liPinch: '🤏 Pinch: open a card', liHeart: '🫶 Half heart on your cheek: big heart', liSalt: '🧂 Pinch pointing down: sprinkle snow',
+      nOpen: '✋ Scatter', nFist: '✊ Gather', nRock: '🤘 Snowball', nPoint: '☝ Circle to wind lights', nVictory: '✌ Fireworks', nThree: 'Three · Make a wish', nPinch: '🤏 Card', nHeart: '🫶 Cheek heart', nSalt: '🧂 Snow',
+      raise: 'Hold your hand up to the camera', wishing: 'Make a wish…', granted: 'Wish granted ✨', packing: 'Packing a snowball…', ready: 'Snowball ready! Swing your hand to throw', throwIt: 'Throw it!', thrown: 'Snowball thrown',
+      fist: 'Fist · Gathering the tree', winding: (n) => 'Keep circling · Lights ' + n + '%', wound: 'The lights are up', circle: 'Draw circles in the air', salt: 'Snowing · Rub your fingers for more',
+      pinch: 'Pinch again for a new card · Fist to close', heart: 'A heart for you', victory: 'Peace sign · Fireworks', open: 'Open palm · Scatter', closeCard: 'Make a fist to close the card',
+      askCam: 'Starting the camera… Please tap “Allow”', loading: 'Loading the hand model…', fetching: (n, mb) => 'Downloading the hand model: ' + n + '% (about ' + mb + ' MB the first time)', starting: 'Starting hand tracking…',
+      denied: 'Camera access was blocked. Allow the camera in your browser’s address bar, then tap ✋ again.', offline: 'The hand model didn’t download. The connection is slow or blocked. Try another network, then tap ✋ again.', noCam: 'No camera found.',
+      camBusy: 'Another app is using the camera. Close it, then tap ✋ again.', wechat: 'The camera doesn’t work inside WeChat. Tap “…” in the top right corner and open this page in your browser.', unsupported: 'The camera isn’t available here. Open this page directly in Chrome or Safari.',
+      wish: 'Make a wish…', bless0: 'May your wish come true', bless1: 'The stars heard you', bless2: 'Your wish is on its way', bless3: 'All your dreams, coming true'
+    }
+  };
+  const pick = (v) => (/^zh/i.test(v || '') ? 'zh' : /^en/i.test(v || '') ? 'en' : '');
+  let saved = ''; try { saved = localStorage.getItem('xmas-lang'); } catch (e) { /* private mode */ }
+  const api = { TEXT, lang: pick(new URLSearchParams(location.search).get('lang')) || pick(saved) || (/^zh/i.test(navigator.language || '') ? 'zh' : 'en'), onchange: null };
+  api.t = (k, a, b) => { const v = TEXT[api.lang][k]; return typeof v === 'function' ? v(a, b) : v === undefined ? '' : v; };
+  api.apply = () => {
+    document.documentElement.lang = api.lang === 'zh' ? 'zh-Hant' : 'en';
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = api.t(el.dataset.t); });
+    document.querySelectorAll('[data-ta]').forEach((el) => { const v = api.t(el.dataset.ta); el.setAttribute('aria-label', v); if (el.classList.contains('btn')) el.title = v; });
+    document.getElementById('cardWish').dataset.ph = api.t('cardPh');
+    if (api.onchange) api.onchange();
+  };
+  document.getElementById('langBtn').addEventListener('click', () => {
+    api.lang = api.lang === 'zh' ? 'en' : 'zh'; try { localStorage.setItem('xmas-lang', api.lang); } catch (e) { /* private mode */ }
+    api.apply();
+  });
+  api.apply();
+  return api;
+})();
+</script>
 
 <script>
 /**
@@ -320,7 +380,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
 (function () {
   'use strict';
   const SOURCE = document.currentScript ? document.currentScript.textContent : '';
-  const $ = (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id), T = window.XT.t;
   const canvas = $('stage');
   if (!window.THREE) { $('fallback').hidden = false; return; }
 
@@ -867,7 +927,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
   for (let k = 0; k < HN; k++) {
     const t = 0.1 + 0.6 * ((k * 0.618 + 0.15) % 1), ang = k * 2.4 + 0.5, R = RB * (1 - t) + 0.06;
     const el = document.createElement('button');
-    el.type = 'button'; el.className = 'hang'; el.setAttribute('aria-label', '打開賀卡 ' + (k + 1));
+    el.type = 'button'; el.className = 'hang'; el.setAttribute('aria-label', T('openCard') + ' ' + (k + 1));
     if (k % 3 === 1) el.innerHTML = NOTE;
     else { el.innerHTML = GIFT; const w = WRAP[k % WRAP.length]; el.style.setProperty('--c1', w[0]); el.style.setProperty('--c2', w[1]); }
     el.addEventListener('click', () => showCard(true));
@@ -951,7 +1011,13 @@ Sending you peace, love, and joy this holiday season and always!</div>
     turn: 0, path: [], pickAt: -1e9, moves: [], threwAt: -99, ballT: 0, wishT: -1, bless: 0, heartOff: 0, hearts: [] };
   const TURNS = 2;   // finger circles needed to wind the ribbons all the way up
   const balls = [], splats = [];
-  const poseLabel = (t) => { $('poseLabel').textContent = t; };
+  let labelNow = [], wishNow = '';
+  const poseLabel = (k, a, b) => { labelNow = [k, a, b]; const t = T(k, a, b); if ($('poseLabel').textContent !== t) $('poseLabel').textContent = t; };
+  window.XT.onchange = () => {                       // redraw whatever is on screen in the new language
+    if (labelNow[0]) poseLabel(...labelNow);
+    if (wishNow) $('wishText').textContent = T(wishNow);
+    document.querySelectorAll('.hang').forEach((el, k) => el.setAttribute('aria-label', T('openCard') + ' ' + (k + 1)));
+  };
   function screenToWorld(px, py, zPlane) {
     const v = new THREE.Vector3(px / window.innerWidth * 2 - 1, -(py / window.innerHeight) * 2 + 1, 0.5).unproject(camera);
     const dir = v.sub(camera.position).normalize(), k = (zPlane - camera.position.z) / dir.z;
@@ -991,7 +1057,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
   }
   // a gesture counts only once it has been held this long (ms), so shapes passed on the way to another one are ignored
   const HOLD = { none: 500, other: 250, point: 250, victory: 350, salt: 350, rock: 450, fist: 350, pinch: 450, heart: 600, open: 600, three: 650 };
-  const NAMES = { point: '☝ 畫圈纏燈帶', victory: '✌ 煙花', salt: '撒雪', fist: '✊ 聚成樹', rock: '🤘 團雪球', pinch: '🤏 賀卡', heart: '🫶 臉頰比心', open: '✋ 散開', three: '比三 · 許願' };
+  const NAMES = { point: 'nPoint', victory: 'nVictory', salt: 'nSalt', fist: 'nFist', rock: 'nRock', pinch: 'nPinch', heart: 'nHeart', open: 'nOpen', three: 'nThree' };
   // a packed snowball leaves the hand on a throwing motion: a quick swing, or a push toward the camera
   function trackThrow(lm, now) {
     const M = G.moves;
@@ -1056,13 +1122,13 @@ Sending you peace, love, and joy this holiday season and always!</div>
     showCard(false); void $('card').offsetWidth; showCard(true);   // replay the card's entrance
   }
   // three fingers up: a prompt to make a wish, a shooting star into the treetop, then a blessing
-  const BLESSINGS = ['May your wish come true', 'The stars heard you', 'Your wish is on its way', 'All your dreams, coming true'];
-  const say = (t) => { $('wishText').classList.toggle('show', !!t); if (t) $('wishText').textContent = t; };
+  const BLESSINGS = ['bless0', 'bless1', 'bless2', 'bless3'];
+  const say = (k) => { $('wishText').classList.toggle('show', !!k); if (k) { wishNow = k; $('wishText').textContent = T(k); } };
   function startWish() {
     G.wishT = 0; G.winding = false; showCard(false);
     if (state.mode !== 'tree' || revealWhole || reveal < 1) setMode('tree');
     ['caption', 'caption2'].forEach((id) => $(id).classList.remove('show'));
-    say('Make a wish\u2026');
+    say('wish');
   }
   const METEOR = 3, HIT = 4.4, WISH_END = 10;
   function endWish() {
@@ -1163,21 +1229,20 @@ Sending you peace, love, and joy this holiday season and always!</div>
       fSpawn(4, wpos.x, wpos.y, wpos.z, (rnd() - 0.5) * 2.4, rnd() * 1.6, (rnd() - 0.5) * 1.2, 1.6 + rnd() * 1.4, fc, 0.05 + rnd() * 0.06);
     }
   }
-  const THROW = '雪球好了！甩手丟出去';
   function gestureTick(dt) {
     windTick(dt); wishTick(dt); G.flash = Math.max(0, G.flash - dt * 2.6);
     if (state.mode === 'heart') { G.heartOff = G.pose === 'heart' ? 0 : G.heartOff + dt; if (G.heartOff > 1.8) setMode('tree'); }   // hand gone: back to the tree
     if (!G.on) return;
     G.poseT += dt;
-    if (G.wishT >= 0) { poseLabel(G.wishT < HIT ? '許下你的願望…' : '願望成真 ✨'); return; }
+    if (G.wishT >= 0) { poseLabel(G.wishT < HIT ? 'wishing' : 'granted'); return; }
     const pose = G.pose;
     if (G.charge > 0) {                              // once started the snowball packs by itself, then waits to be thrown
-      if (G.charge < 1) { G.charge = Math.min(1, G.charge + dt / 2); poseLabel('團雪球中…'); }
-      else { G.ballT += dt; poseLabel(THROW); if (G.ballT > 12) G.charge = 0; }   // it melts if nobody throws it
+      if (G.charge < 1) { G.charge = Math.min(1, G.charge + dt / 2); poseLabel('packing'); }
+      else { G.ballT += dt; poseLabel('ready'); if (G.ballT > 12) G.charge = 0; }   // it melts if nobody throws it
       return;
     }
     if (pose === 'fist') {                           
-      poseLabel('握拳 · 聚成聖誕樹');
+      poseLabel('fist');
     } else if (pose === 'point') {                   // circling the index finger winds the garlands upward
       G.cx += (G.tipX - G.cx) * 0.05; G.cy += (G.tipY - G.cy) * 0.05;
       const dx = G.tipX - G.cx, dy = G.tipY - G.cy;
@@ -1197,7 +1262,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
         const sx = span(0), sy = span(1);
         if (sy > sx * 0.4 && sx > sy * 0.25) { startWind(); G.circ = 1; } 
       }
-      poseLabel(G.winding ? '繼續畫圈 · 燈帶 ' + Math.round(reveal * 100) + '%' : G.doneT < 2.5 ? '燈帶纏好了' : '用食指在空中畫圈');
+      poseLabel(G.winding ? 'winding' : G.doneT < 2.5 ? 'wound' : 'circle', Math.round(reveal * 100));
     } else if (pose === 'salt' && G.hand) {          // a pinch of snow, sprinkled like salt; rubbing or shaking the hand pours more
       const a = G.hand[4], b = G.hand[8], tx = 1 - (a.x + b.x) / 2, ty = (a.y + b.y) / 2;
       G.shake = (G.shake || 0) * Math.exp(-dt * 3) + Math.min(0.2, Math.hypot(tx - (G.px || tx), ty - (G.py || ty))) * 5; G.px = tx; G.py = ty;
@@ -1208,17 +1273,17 @@ Sending you peace, love, and joy this holiday season and always!</div>
         fc.setRGB(0.94, 0.97, 1);
         fSpawn(4, wpos.x + (rnd() - 0.5) * 0.12, wpos.y, wpos.z + (rnd() - 0.5) * 0.1, (rnd() + rnd() - 1) * 1.3, -0.5 - rnd() * 0.9, (rnd() - 0.5) * 0.9, 2.2 + rnd() * 2, fc, big ? 0.1 + rnd() * 0.05 : 0.03 + rnd() * 0.035);
       }
-      poseLabel('撒雪中 · 搓一搓撒更多');
-    } else if (pose === 'pinch') poseLabel('再捏一次換一張 · 握拳關閉');
+      poseLabel('salt');
+    } else if (pose === 'pinch') poseLabel('pinch');
     else if (pose === 'heart') {
       G.emit += dt * 7;
       if (G.emit >= 1 && G.hand) { G.emit = 0; G.hearts.push({ x: G.x * window.innerWidth, y: G.y * window.innerHeight, vx: (rnd() - 0.5) * 70, r: 9 + rnd() * 13, t: 0, w: rnd() * TAU }); }
-      poseLabel('比心 · 送你一顆心');
+      poseLabel('heart');
     } else if (pose === 'victory') {
       G.vT -= dt; if (G.vT <= 0) { handFire(); G.vT = 0.55; }
-      poseLabel('比 YA · 放煙花');
-    } else if (pose === 'open') poseLabel(time - G.threwAt < 1.5 ? '雪球丟出去了' : state.card ? '握拳關閉賀卡' : '五指張開 · 散開');
-    else if (pose === 'none' || pose === 'three' || pose === 'other' || pose === 'rock') poseLabel('把手舉到鏡頭前');
+      poseLabel('victory');
+    } else if (pose === 'open') poseLabel(time - G.threwAt < 1.5 ? 'thrown' : state.card ? 'closeCard' : 'open');
+    else if (pose === 'none' || pose === 'three' || pose === 'other' || pose === 'rock') poseLabel('raise');
   }
   let fxDirty = false;
   function drawFx(dt) {
@@ -1258,7 +1323,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
       const x = G.x * W, y = G.y * H;
       fxc.save(); fxc.lineWidth = 5; fxc.lineCap = 'round'; fxc.strokeStyle = 'rgba(255,255,255,0.22)'; fxc.beginPath(); fxc.arc(x, y, 40, 0, TAU); fxc.stroke();
       fxc.strokeStyle = '#ffd76a'; fxc.beginPath(); fxc.arc(x, y, 40, -Math.PI / 2, -Math.PI / 2 + TAU * G.pend); fxc.stroke();
-      fxc.fillStyle = '#fff4d8'; fxc.shadowColor = '#000'; fxc.shadowBlur = 8; fxc.font = '700 17px "Space Grotesk",sans-serif'; fxc.textAlign = 'center'; fxc.fillText(NAMES[G.pendPose], x, y + 66); fxc.restore(); fxDirty = true;
+      fxc.fillStyle = '#fff4d8'; fxc.shadowColor = '#000'; fxc.shadowBlur = 8; fxc.font = '700 17px "Space Grotesk",sans-serif'; fxc.textAlign = 'center'; fxc.fillText(T(NAMES[G.pendPose]), Math.max(80, Math.min(W - 80, x)), y + 66); fxc.restore(); fxDirty = true;
     }
     if (G.wishT >= 0) fxDirty = true;
     else if (G.on && G.hand && !G.charge && (G.pose === 'salt' || G.pose === 'pinch' || G.pose === 'heart')) {
@@ -1278,7 +1343,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
         const up = y > H * 0.3 ? -1 : 1, ty = y + up * 108 + (up > 0 ? 14 : 0);
         fxc.fillStyle = '#fff4d8'; fxc.shadowColor = '#000'; fxc.shadowBlur = 10; fxc.textAlign = 'center';
         fxc.font = '700 ' + (full ? Math.round(32 + 3 * Math.sin(time * 9)) : 18) + 'px "Space Grotesk",sans-serif';
-        fxc.fillText(full ? '丟出去！' : '團雪球中…', Math.max(90, Math.min(W - 90, x)), ty);
+        fxc.fillText(T(full ? 'throwIt' : 'packing'), Math.max(90, Math.min(W - 90, x)), ty);
       }
       fxc.restore(); fxDirty = true;
     }
@@ -1347,19 +1412,19 @@ Sending you peace, love, and joy this holiday season and always!</div>
         const rd = r.body.getReader();
         for (;;) {
           const c = await rd.read(); if (c.done) break; alive(); got += c.value.length;
-          poseLabel('正在下載手勢模型 ' + Math.min(99, Math.round(got / total * 100)) + '%\uff08第一次約 ' + Math.round(total / 1048576) + ' MB\uff09');
+          poseLabel('fetching', Math.min(99, Math.round(got / total * 100)), Math.round(total / 1048576));
         }
       } catch (e) { throw new Error('script'); } finally { clearTimeout(timer); }
     }
   }
   async function startGestures() {
     if (G.loading) return; G.loading = true;
-    hud.hidden = false; poseLabel('正在啟動攝影機…請按「允許」');
+    hud.hidden = false; poseLabel('askCam');
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
       cam.srcObject = stream; await cam.play();
-      poseLabel('正在載入手勢模型…');
+      poseLabel('loading');
       if (!G.hands) {
         if (location.protocol !== 'file:') await fetchModel();
         if (!window.Hands) await loadScript(MP + 'hands.js');
@@ -1367,17 +1432,17 @@ Sending you peace, love, and joy this holiday season and always!</div>
         G.hands.setOptions({ maxNumHands: 1, modelComplexity: small ? 0 : 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
         G.hands.onResults((r) => onHand(r));
       }
-      poseLabel('正在啟動手勢辨識…');
+      poseLabel('starting');
       await Promise.race([G.hands.send({ image: cam }), new Promise((_, no) => setTimeout(() => no(new Error('script')), 60000))]);   // the first picture also starts the model
-      G.on = true; $('gestureBtn').setAttribute('aria-pressed', 'true'); poseLabel('把手舉到鏡頭前'); pump();
+      G.on = true; $('gestureBtn').setAttribute('aria-pressed', 'true'); poseLabel('raise'); pump();
     } catch (e) {
       stopGestures(); if (e && e.name !== 'NotAllowedError') G.hands = null;   // start afresh on the next try
       hud.hidden = false;
-      poseLabel(e && e.name === 'NotAllowedError' ? '攝影機權限被拒絕。請在瀏覽器網址列允許攝影機後再按一次「手勢」。'
-        : e && e.message === 'script' ? '手勢模型下載失敗，網路太慢或連不上。請換個網路，再按一次 ✋。'
-        : e && e.name === 'NotFoundError' ? '找不到攝影機。' : e && e.name === 'NotReadableError' ? '攝影機正被其他程式使用，請關掉後再按一次 ✋。'
-        : /MicroMessenger/i.test(navigator.userAgent) ? '微信裡無法使用攝影機。請點右上角「…」，用瀏覽器打開。'
-        : '這裡無法使用攝影機。請用 Chrome 或 Safari 直接打開網址。');
+      poseLabel(e && e.name === 'NotAllowedError' ? 'denied'
+        : e && e.message === 'script' ? 'offline'
+        : e && e.name === 'NotFoundError' ? 'noCam' : e && e.name === 'NotReadableError' ? 'camBusy'
+        : /MicroMessenger/i.test(navigator.userAgent) ? 'wechat'
+        : 'unsupported');
     } finally { G.loading = false; }
   }
   function stopGestures() {
