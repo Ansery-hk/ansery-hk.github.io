@@ -282,16 +282,15 @@ Sending you peace, love, and joy this holiday season and always!</div>
   <video id="cam" playsinline muted></video>
   <p id="poseLabel" aria-live="polite"></p>
   <ul>
-    <li>☝ 食指左右滑：轉動樹</li>
-    <li>☝ 食指畫圈：纏燈帶</li>
-    <li>👌 拇指食指捏取：打開賀卡</li>
-    <li>🫰 二指比心：變愛心</li>
-    <li>🧂 指尖朝下捏著搓：撒雪</li>
-    <li>🙏 雙手合十：許願</li>
-    <li>✌ 比 YA：放煙花</li>
     <li>✋ 五指張開：散開</li>
     <li>✊ 握拳：聚成樹／關賀卡</li>
     <li>✊ 握住 2 秒再張開：丟雪球</li>
+    <li>☝ 食指畫圈：纏燈帶</li>
+    <li>✌ 比 YA：放煙花</li>
+    <li>3️⃣ 比三：許願</li>
+    <li>👌 拇指食指捏取：打開賀卡</li>
+    <li>🫶 單手貼臉頰比半顆心：變愛心</li>
+    <li>🧂 指尖朝下捏著：撒雪</li>
   </ul>
 </aside>
 
@@ -946,10 +945,10 @@ Sending you peace, love, and joy this holiday season and always!</div>
   }
   window.addEventListener('resize', fxResize); fxResize();
 
-  const G = { on: false, busy: false, hands: null, hand: null, raw: 'none', rawCount: 0, pose: 'none', poseT: 0,
+  const G = { on: false, busy: false, hands: null, hand: null, hist: [], pend: 0, pendPose: 'none', pose: 'none', poseT: 0,
     charge: 0, circ: 0, cx: 0, cy: 0, lastAng: null, vT: 0, x: 0.5, y: 0.5, tipX: 0.5, tipY: 0.5, emit: 0,
     winding: false, doneT: 99, idleT: 0, fxT: 0, flash: 0, flashX: 0, flashY: 0, trail: [],
-    sx: 0.5, turn: 0, path: [], steer: false, pickAt: -1e9, prayAt: -1e9, wishT: -1, bless: 0, heartOff: 0, hearts: [] };
+    turn: 0, path: [], pickAt: -1e9, wishT: -1, bless: 0, heartOff: 0, hearts: [] };
   const TURNS = 2;   // finger circles needed to wind the ribbons all the way up
   const balls = [], splats = [];
   const poseLabel = (t) => { $('poseLabel').textContent = t; };
@@ -960,45 +959,54 @@ Sending you peace, love, and joy this holiday season and always!</div>
   }
   const d2 = (a, b) => Math.hypot((a.x - b.x) * (cam.videoWidth / cam.videoHeight || 1), a.y - b.y);   // in units of the camera picture's height
   // 21 landmarks -> pose name. A finger counts as extended when its tip is clearly farther from the wrist than its middle joint.
-  function classify(lm) {
-    const w = lm[0], size = d2(w, lm[9]) || 1e-3;
-    const ext = [8, 12, 16, 20].map((tip) => d2(lm[tip], w) > d2(lm[tip - 2], w) * 1.12);
-    const n = ext.filter(Boolean).length;
-    const pinch = d2(lm[4], lm[8]) / size, folded = !ext[1] && !ext[2] && !ext[3];
+  // How far a fingertip reaches from the wrist compared with its knuckle, measured in 3D so turning the hand does not matter.
+  // Tested on photos of real hands: straight fingers land above UP, folded ones below DOWN. In between counts as neither.
+  const UP = 1.5, DOWN = 1.32, d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+  function angle(a, b, c, d) {   // degrees between the directions a->b and c->d
+    const u = [b.x - a.x, b.y - a.y, (b.z || 0) - (a.z || 0)], v = [d.x - c.x, d.y - c.y, (d.z || 0) - (c.z || 0)];
+    return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v) || 1)))) * 180 / Math.PI;
+  }
+  function classify(lm, world) {
+    const w = lm[0], size = d2(w, lm[9]) || 1e-3, v = world || lm;
+    const reach = [5, 9, 13, 17].map((m) => d3(v[m + 3], v[0]) / (d3(v[m], v[0]) || 1e-3));
+    const up = reach.map((r) => r > UP), down = reach.map((r) => r < DOWN);
+    const pinch = d2(lm[4], lm[8]) / size;
     if ((lm[8].y + lm[12].y) / 2 - w.y > size * 0.55) return Math.min(pinch, d2(lm[4], lm[12]) / size) < 0.55 ? 'salt' : 'other';   // hand hanging down
-    if (pinch < 0.36) {                              // thumb and index meet: other fingers folded = finger heart, open = picking something up
-      if (!folded) return 'pinch';
-      if (d2(lm[8], w) > size * 1.15) return 'heart';
+    if (pinch < 0.4) {                               // thumb and index touch: the other three fingers decide
+      if (up[1] && up[2] && !down[3]) return 'pinch';
     }
-    if (ext[0] && ext[1] && !ext[3] && d2(lm[16], w) < d2(lm[12], w) * 0.82) return 'victory';
-    if (n === 4) return 'open';
-    if (n === 0) return 'fist';
-    if (ext[0] && !ext[1] && !ext[2] && !ext[3]) return 'point';
+    // half a heart held to the cheek: four fingers together, curved over, the thumb well apart (like the letter C)
+    const bend = [5, 9, 13, 17].map((m) => angle(v[0], v[m], v[m], v[m + 3])), arch = (bend[0] + bend[1] + bend[2]) / 3, palm = d3(v[0], v[9]) || 1e-3;
+    if (pinch >= 0.4 && arch > 48 && arch < 98 && Math.min(...bend) > 28 && Math.max(bend[0], bend[1], bend[2]) - Math.min(bend[0], bend[1], bend[2]) < 32
+      && Math.min(reach[0], reach[1], reach[2]) > 1.09 && d3(v[8], v[20]) < palm * 0.78 && d3(v[4], v[8]) > palm * 0.58
+      && angle(v[9], v[10], v[11], v[12]) < 125) return 'heart';
+    if (down.every(Boolean)) return Math.max(reach[0], reach[1], reach[2]) < 1.18 ? 'fist' : 'other';
+    if (!up[0]) return 'other';
+    if (up[1] && up[2] && up[3]) return arch < 42 ? 'open' : 'other';
+    if (up[1] && up[2] && down[3]) return 'three';
+    if (up[1] && down[2] && down[3]) return 'victory';
+    if (down[1] && down[2] && down[3]) return 'point';
     return 'other';
   }
-  const upright = (h) => h[0].y - h[12].y > d2(h[0], h[9]) * 0.9;
-  function pressed(a, b) {   // two upright hands, palm against palm
-    const size = (d2(a[0], a[9]) + d2(b[0], b[9])) / 2;
-    return upright(a) && upright(b) && d2(a[9], b[9]) < size * 1.15 && d2(a[12], b[12]) < size * 1.15;
-  }
-  function onHand(res) {
-    const all = res.multiHandLandmarks || [], at = (h) => Math.hypot(1 - h[9].x - G.x, h[9].y - G.y);
-    const lm = all.length > 1 && at(all[1]) < at(all[0]) ? all[1] : all[0];   // follow the hand we were already following
-    const now = performance.now();
-    let pray = false;
-    if (all.length > 1) { if (pressed(all[0], all[1])) { pray = true; G.prayAt = now; } else G.prayAt = -1e9; }
-    else if (lm && upright(lm) && now - G.prayAt < 2500) pray = true;   // pressed hands often read as a single one
+  // a gesture counts only once it has been held this long (ms), so shapes passed on the way to another one are ignored
+  const HOLD = { none: 500, other: 250, point: 250, victory: 350, salt: 350, fist: 350, pinch: 450, heart: 600, open: 600, three: 650 };
+  const NAMES = { point: '☝ 畫圈纏燈帶', victory: '✌ 煙花', salt: '撒雪', fist: '✊ 聚成樹', pinch: '👌 賀卡', heart: '🫶 臉頰比心', open: '✋ 散開', three: '比三 · 許願' };
+  function onHand(res, now) {
+    if (now === undefined) now = performance.now();
+    const lm = res.multiHandLandmarks && res.multiHandLandmarks[0], world = res.multiHandWorldLandmarks && res.multiHandWorldLandmarks[0];
     G.hand = lm || null;
     if (lm) {   // mirror x so the on-screen hand moves like a mirror image
       G.x += (1 - lm[9].x - G.x) * 0.5; G.y += (lm[9].y - G.y) * 0.5;
       G.tipX = 1 - lm[8].x; G.tipY = lm[8].y;
     }
-    let p = pray ? 'pray' : lm ? classify(lm) : 'none';
-    if (all.length > 1 && p === 'open' && G.charge <= 0.25) p = 'other';   // two open hands are on their way to folding
-    if (p === G.raw) G.rawCount++; else { G.raw = p; G.rawCount = 1; }
-    // a pose must hold for a few frames; an empty palm longer, since a hand opens on its way to other poses
-    const hold = p === 'none' ? 8 : p === 'open' && G.charge <= 0.25 ? 8 : p === 'heart' ? 6 : 4;
-    if (G.rawCount >= hold && p !== G.pose) setPose(p);
+    const p = lm ? classify(lm, world) : 'none', H = G.hist;
+    H.push([now, p]); while (H.length > 2 && now - H[1][0] >= 700) H.shift();
+    if (p === G.pose) { G.pend = 0; return; }
+    const hold = p === 'open' && G.charge > 0.25 ? 150 : HOLD[p];
+    let since = now, miss = 0, n = 0;                // how long this shape has been held, forgiving a single misread frame
+    for (let i = H.length - 1; i >= 0; i--) { if (H[i][1] === p) { since = H[i][0]; n++; } else if (++miss > 1) break; }
+    G.pend = Math.min(1, (now - since) / hold); G.pendPose = p;
+    if (G.pend >= 1 && n >= 3) { G.pend = 0; setPose(p); }
   }
   function setPose(p) {
     G.pose = p; G.poseT = 0;
@@ -1010,10 +1018,10 @@ Sending you peace, love, and joy this holiday season and always!</div>
     else if (p === 'fist') { showCard(false); if (state.mode !== 'tree') setMode('tree'); return; }
     else if (p === 'point') {
       if (state.mode !== 'tree' || revealWhole) setMode('tree');   // also ends an opening that is still running
-      G.lastAng = null; G.cx = G.sx = G.tipX; G.cy = G.tipY; G.trail.length = 0; G.turn = 0; G.path.length = 0;
+      G.lastAng = null; G.cx = G.tipX; G.cy = G.tipY; G.trail.length = 0; G.turn = 0; G.path.length = 0;
     } else if (p === 'pinch') pickGift();
     else if (p === 'heart') { showCard(false); setMode('heart'); }
-    else if (p === 'pray') startWish();
+    else if (p === 'three') startWish();
     else if (p === 'victory') { G.vT = 0; G.vN = 0; }
     G.charge = 0;
   }
@@ -1027,7 +1035,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
     for (let k = 0; k < 70; k++) { const a = rnd() * TAU, v = 0.4 + rnd() * 1.4; fc.setHSL(0.11, 0.95, 0.72); fSpawn(3, w.x, w.y, w.z, Math.cos(a) * v, Math.sin(a) * v, 0, 0.5 + rnd() * 0.5, fc, 0.07 + rnd() * 0.08); }
     showCard(false); void $('card').offsetWidth; showCard(true);   // replay the card's entrance
   }
-  // folded hands: a prompt to make a wish, a shooting star into the treetop, then a blessing
+  // three fingers up: a prompt to make a wish, a shooting star into the treetop, then a blessing
   const BLESSINGS = ['May your wish come true', 'The stars heard you', 'Your wish is on its way', 'All your dreams, coming true'];
   const say = (t) => { $('wishText').classList.toggle('show', !!t); if (t) $('wishText').textContent = t; };
   function startWish() {
@@ -1135,7 +1143,6 @@ Sending you peace, love, and joy this holiday season and always!</div>
   }
   function gestureTick(dt) {
     windTick(dt); wishTick(dt); G.flash = Math.max(0, G.flash - dt * 2.6);
-    G.steer = G.on && G.pose === 'point' && !G.winding && G.wishT < 0;
     if (state.mode === 'heart') { G.heartOff = G.pose === 'heart' ? 0 : G.heartOff + dt; if (G.heartOff > 1.8) setMode('tree'); }   // hand gone: back to the tree
     if (!G.on) return;
     G.poseT += dt;
@@ -1145,10 +1152,6 @@ Sending you peace, love, and joy this holiday season and always!</div>
       if (G.poseT > 0.9) G.charge = Math.min(1, G.charge + dt / 1.4);
       poseLabel(G.charge > 0.25 ? '雪球捏好了，張開手丟出去' : '握拳 · 聚成聖誕樹');
     } else if (pose === 'point') {                   // circling the index finger winds the garlands upward
-      const step = (G.tipX - G.sx) * (1 - Math.exp(-dt * 14)); G.sx += step;
-      if (G.steer) {                                 // sliding sideways turns the tree; it keeps some of the swing afterwards
-        state.rotY += step * TAU * 1.15; state.rotVel += (step * TAU * 1.15 / Math.max(dt, 0.005) - state.rotVel) * 0.2;
-      }
       G.cx += (G.tipX - G.cx) * 0.05; G.cy += (G.tipY - G.cy) * 0.05;
       const dx = G.tipX - G.cx, dy = G.tipY - G.cy;
       G.turn *= Math.exp(-dt / 2.5);
@@ -1162,12 +1165,12 @@ Sending you peace, love, and joy this holiday season and always!</div>
       }
       // a circle, not a slide: the finger keeps turning the same way and moves up and down as much as sideways
       G.path.push([G.tipX * window.innerWidth, G.tipY * window.innerHeight, time]); while (time - G.path[0][2] > 1.3) G.path.shift();
-      if (!G.winding && G.doneT > 2.5 && Math.abs(G.turn) > 3.8) {
+      if (!G.winding && G.doneT > 2.5 && Math.abs(G.turn) > 3.2) {
         const span = (q) => { const v = G.path.map((e) => e[q]); return Math.max.apply(null, v) - Math.min.apply(null, v); };
         const sx = span(0), sy = span(1);
         if (sy > sx * 0.4 && sx > sy * 0.25) { startWind(); G.circ = 1; } 
       }
-      poseLabel(G.winding ? '繼續畫圈 · 燈帶 ' + Math.round(reveal * 100) + '%' : G.doneT < 2.5 ? '燈帶纏好了' : '左右滑：轉動樹 · 畫圈：纏燈帶');
+      poseLabel(G.winding ? '繼續畫圈 · 燈帶 ' + Math.round(reveal * 100) + '%' : G.doneT < 2.5 ? '燈帶纏好了' : '用食指在空中畫圈');
     } else if (pose === 'salt' && G.hand) {          // a pinch of snow, sprinkled like salt; rubbing or shaking the hand pours more
       const a = G.hand[4], b = G.hand[8], tx = 1 - (a.x + b.x) / 2, ty = (a.y + b.y) / 2;
       G.shake = (G.shake || 0) * Math.exp(-dt * 3) + Math.min(0.2, Math.hypot(tx - (G.px || tx), ty - (G.py || ty))) * 5; G.px = tx; G.py = ty;
@@ -1182,13 +1185,13 @@ Sending you peace, love, and joy this holiday season and always!</div>
     } else if (pose === 'pinch') poseLabel('再捏一次換一張 · 握拳關閉');
     else if (pose === 'heart') {
       G.emit += dt * 7;
-      if (G.emit >= 1 && G.hand) { G.emit = 0; G.hearts.push({ x: G.tipX * window.innerWidth, y: G.tipY * window.innerHeight, vx: (rnd() - 0.5) * 70, r: 9 + rnd() * 13, t: 0, w: rnd() * TAU }); }
+      if (G.emit >= 1 && G.hand) { G.emit = 0; G.hearts.push({ x: G.x * window.innerWidth, y: G.y * window.innerHeight, vx: (rnd() - 0.5) * 70, r: 9 + rnd() * 13, t: 0, w: rnd() * TAU }); }
       poseLabel('比心 · 送你一顆心');
     } else if (pose === 'victory') {
       G.vT -= dt; if (G.vT <= 0) { handFire(); G.vT = 0.55; }
       poseLabel('比 YA · 放煙花');
     } else if (pose === 'open') poseLabel(G.threw ? '雪球丟出去了' : state.card ? '握拳關閉賀卡' : '五指張開 · 散開');
-    else if (pose === 'none' || pose === 'pray') poseLabel('把手舉到鏡頭前');
+    else if (pose === 'none' || pose === 'three' || pose === 'other') poseLabel('把手舉到鏡頭前');
   }
   let fxDirty = false;
   function drawFx(dt) {
@@ -1217,12 +1220,18 @@ Sending you peace, love, and joy this holiday season and always!</div>
       g.addColorStop(0, 'rgba(255,240,205,' + (0.34 * G.flash * G.flash).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,240,205,0)');
       fxc.fillStyle = g; fxc.fillRect(0, 0, W, H); fxDirty = true;
     }
-    for (let i = G.hearts.length - 1; i >= 0; i--) {   // little hearts float up from a finger heart
+    for (let i = G.hearts.length - 1; i >= 0; i--) {   // little hearts float up from the hand
       const h = G.hearts[i]; h.t += dt; if (h.t > 2.2) { G.hearts.splice(i, 1); fxDirty = true; continue; }
       const k = h.r * Math.min(1, h.t * 5), x = h.x + h.vx * h.t + Math.sin(h.t * 4 + h.w) * 10, y = h.y - 20 - h.t * 130;
       fxc.save(); fxc.translate(x, y); fxc.rotate(Math.sin(h.t * 3 + h.w) * 0.25); fxc.globalAlpha = Math.min(1, (2.2 - h.t) * 1.2);
       fxc.fillStyle = '#ff6fae'; fxc.shadowColor = '#ff9cc8'; fxc.shadowBlur = 16; fxc.beginPath(); fxc.moveTo(0, k);
       fxc.bezierCurveTo(-k * 1.6, -k * 0.1, -k * 0.9, -k * 1.2, 0, -k * 0.4); fxc.bezierCurveTo(k * 0.9, -k * 1.2, k * 1.6, -k * 0.1, 0, k); fxc.fill(); fxc.restore(); fxDirty = true;
+    }
+    if (G.on && G.hand && G.wishT < 0 && G.pend > 0.15 && NAMES[G.pendPose]) {   // what is being recognized, filling up until it counts
+      const x = G.x * W, y = G.y * H;
+      fxc.save(); fxc.lineWidth = 5; fxc.lineCap = 'round'; fxc.strokeStyle = 'rgba(255,255,255,0.22)'; fxc.beginPath(); fxc.arc(x, y, 40, 0, TAU); fxc.stroke();
+      fxc.strokeStyle = '#ffd76a'; fxc.beginPath(); fxc.arc(x, y, 40, -Math.PI / 2, -Math.PI / 2 + TAU * G.pend); fxc.stroke();
+      fxc.fillStyle = '#fff4d8'; fxc.shadowColor = '#000'; fxc.shadowBlur = 8; fxc.font = '700 17px "Space Grotesk",sans-serif'; fxc.textAlign = 'center'; fxc.fillText(NAMES[G.pendPose], x, y + 66); fxc.restore(); fxDirty = true;
     }
     if (G.wishT >= 0) fxDirty = true;
     else if (G.on && G.hand && (G.pose === 'salt' || G.pose === 'pinch' || G.pose === 'heart')) {
@@ -1254,10 +1263,6 @@ Sending you peace, love, and joy this holiday season and always!</div>
       fxc.beginPath(); fxc.moveTo(tr[i - 1][0], tr[i - 1][1]); fxc.lineTo(tr[i][0], tr[i][1]); fxc.stroke();
     }
     glow(x, y, 26, '255,214,120', 1);
-    if (G.steer) {                                   // both choices at a glance: arrows to slide, a circling dot to wind
-      const nudge = 5 * Math.sin(time * 5); fxc.strokeStyle = 'rgba(255,240,205,0.95)'; fxc.lineWidth = 4; fxc.lineJoin = 'round';
-      [-1, 1].forEach((d) => { const ax = x + d * (R + 26 + nudge); fxc.beginPath(); fxc.moveTo(ax - d * 8, y - 11); fxc.lineTo(ax + d * 4, y); fxc.lineTo(ax - d * 8, y + 11); fxc.stroke(); });
-    }
     if (G.winding || G.doneT > 2.5) {
       const waiting = !G.winding;
       fxc.lineWidth = 6; fxc.strokeStyle = 'rgba(255,255,255,0.2)'; fxc.beginPath(); fxc.arc(x, y, R, 0, TAU); fxc.stroke();
@@ -1301,8 +1306,8 @@ Sending you peace, love, and joy this holiday season and always!</div>
       if (!G.hands) {
         if (!window.Hands) await loadScript(MP + 'hands.js');
         G.hands = new window.Hands({ locateFile: (f) => MP + f });
-        G.hands.setOptions({ maxNumHands: 2, modelComplexity: small ? 0 : 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
-        G.hands.onResults(onHand);
+        G.hands.setOptions({ maxNumHands: 1, modelComplexity: small ? 0 : 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+        G.hands.onResults((r) => onHand(r));
       }
       G.on = true; $('gestureBtn').setAttribute('aria-pressed', 'true'); poseLabel('把手舉到鏡頭前'); pump();
     } catch (e) {
@@ -1315,13 +1320,13 @@ Sending you peace, love, and joy this holiday season and always!</div>
   }
   function stopGestures() {
     if (G.wishT >= 0) endWish();
-    G.on = false; G.steer = false; G.hearts.length = 0; G.charge = 0; G.winding = false; G.flash = 0; G.pose = 'none'; G.hand = null; fxDirty = true;
+    G.on = false; G.hist.length = 0; G.pend = 0; G.hearts.length = 0; G.charge = 0; G.winding = false; G.flash = 0; G.pose = 'none'; G.hand = null; fxDirty = true;
     if (cam.srcObject) { cam.srcObject.getTracks().forEach((t) => t.stop()); cam.srcObject = null; }
     $('gestureBtn').setAttribute('aria-pressed', 'false'); hud.hidden = true; setReveal(1);
   }
   $('gestureBtn').hidden = !GESTURE_BUILD;
   $('gestureBtn').addEventListener('click', () => { if (G.on) stopGestures(); else startGestures(); });
-  window.__xmas = { onHand, G, state, hangers, get reveal() { return reveal; }, sky: bgU.uLow.value };   // handle for automated checks
+  window.__xmas = { onHand, classify, G, state, hangers, get reveal() { return reveal; }, sky: bgU.uLow.value };   // handle for automated checks
 
   /* ---------- pointer: drag to rotate, pinch / wheel to zoom, tap to launch ---------- */
   const pointers = new Map();
@@ -1405,7 +1410,7 @@ Sending you peace, love, and joy this holiday season and always!</div>
     group.scale.setScalar(heart ? 1 + 0.09 * Math.pow(b1, 6) + 0.05 * Math.pow(b2, 6) : 1);   // lub-dub
     if (heart) {                                     // the heart faces the viewer and sways
       state.rotVel = 0; state.rotY += (Math.round(state.rotY / TAU) * TAU + Math.sin(time * 0.9) * 0.3 - state.rotY) * (1 - Math.exp(-dt * 3));
-    } else if (!pointers.size && !G.steer) {
+    } else if (!pointers.size) {
       const want = state.spin ? state.speed * 1.6 : 0;
       state.rotVel += (want - state.rotVel) * (1 - Math.exp(-dt * 2.5));
       state.rotY += state.rotVel * dt;
